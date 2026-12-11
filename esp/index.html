@@ -30,7 +30,6 @@
             --red: #ff3b30;
             --green: #34c759;
             --orange: #ff9500;
-            --cool: #32ade6;
             --shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
             color-scheme: light dark;
         }
@@ -50,7 +49,6 @@
                 --red: #ff453a;
                 --green: #30d158;
                 --orange: #ff9f0a;
-                --cool: #64d2ff;
                 --shadow: none;
             }
         }
@@ -95,12 +93,54 @@
             outline-offset: 2px;
         }
 
-        /* Large title */
+        [hidden] {
+            display: none !important;
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ---------- Sign-in ---------- */
+        .signin {
+            min-height: calc(100vh - 80px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .signin-hero {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .app-icon {
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 16px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #5ac8fa, #007aff);
+            display: grid;
+            place-items: center;
+        }
+
+        .signin-hero h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .signin-hero p {
+            margin-top: 6px;
+            font-size: 15px;
+            color: var(--secondary);
+        }
+
+        /* ---------- Dashboard header ---------- */
         .title {
             padding: 0 4px 20px;
         }
 
-        h1 {
+        h1.large {
             font-size: 34px;
             font-weight: 700;
             letter-spacing: 0.01em;
@@ -132,11 +172,7 @@
             background: var(--orange);
         }
 
-        .conn[data-state="error"] .dot {
-            background: var(--red);
-        }
-
-        /* Readings */
+        /* ---------- Readings ---------- */
         .readings {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -178,7 +214,7 @@
             padding: 8px 16px 0;
         }
 
-        /* Inset grouped sections */
+        /* ---------- Inset grouped lists ---------- */
         section {
             margin-top: 34px;
         }
@@ -216,6 +252,24 @@
             border-top: 0.5px solid var(--separator);
         }
 
+        .row .value {
+            color: var(--secondary);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row .value.mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 15px;
+        }
+
         .footnote {
             font-size: 13px;
             color: var(--secondary);
@@ -231,13 +285,33 @@
             color: var(--red);
         }
 
-        /* Disabled until connected */
-        .controls[aria-disabled="true"] .group {
-            opacity: 0.4;
-            pointer-events: none;
+        /* Signal bars */
+        .bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 13px;
         }
 
-        /* Segmented control */
+        .bars i {
+            width: 3px;
+            border-radius: 1px;
+            background: var(--tertiary);
+        }
+
+        .bars i:nth-child(1) { height: 25%; }
+        .bars i:nth-child(2) { height: 50%; }
+        .bars i:nth-child(3) { height: 75%; }
+        .bars i:nth-child(4) { height: 100%; }
+
+        .bars[data-level="1"] i:nth-child(-n+1),
+        .bars[data-level="2"] i:nth-child(-n+2),
+        .bars[data-level="3"] i:nth-child(-n+3),
+        .bars[data-level="4"] i:nth-child(-n+4) {
+            background: var(--label);
+        }
+
+        /* ---------- Segmented control ---------- */
         .segmented {
             position: relative;
             display: grid;
@@ -283,7 +357,7 @@
             font-weight: 600;
         }
 
-        /* Target temperature + stepper */
+        /* ---------- Target temperature ---------- */
         .target {
             font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
             font-size: 34px;
@@ -315,7 +389,6 @@
             width: 52px;
             height: 44px;
             font-size: 24px;
-            font-weight: 400;
             color: var(--blue);
         }
 
@@ -354,7 +427,12 @@
             color: #fff;
         }
 
-        /* Form */
+        .controls[aria-disabled="true"] .group {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        /* ---------- Form ---------- */
         .field input[type="text"],
         .field input[type="password"] {
             flex: 1;
@@ -432,8 +510,49 @@
             color: var(--red);
         }
 
-        [hidden] {
-            display: none !important;
+        /* All-topics explorer */
+        .explorer summary {
+            list-style: none;
+            cursor: pointer;
+        }
+
+        .explorer summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .explorer summary .value::after {
+            content: "›";
+            font-size: 22px;
+            line-height: 1;
+            color: var(--tertiary);
+            transition: transform 0.2s;
+        }
+
+        .explorer[open] summary .value::after {
+            transform: rotate(90deg);
+        }
+
+        .topic {
+            padding: 9px 16px;
+            border-top: 0.5px solid var(--separator);
+            margin-left: 16px;
+            padding-left: 0;
+        }
+
+        .topic code {
+            display: block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            color: var(--secondary);
+            word-break: break-all;
+        }
+
+        .topic span {
+            display: block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 14px;
+            word-break: break-all;
+            margin-top: 2px;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -446,60 +565,19 @@
 
 <body>
     <main>
-        <header class="title">
-            <h1>Room Climate</h1>
-            <p class="conn" id="conn" data-state="idle" role="status"><span class="dot"></span><span id="connText">Not connected</span></p>
-        </header>
-
-        <div class="readings" aria-live="polite">
-            <div class="tile">
-                <div class="tile-label">Temperature</div>
-                <div class="tile-value"><span id="temp">--</span><small>°C</small></div>
-            </div>
-            <div class="tile">
-                <div class="tile-label">Humidity</div>
-                <div class="tile-value"><span id="hum">--</span><small>%</small></div>
-            </div>
-        </div>
-        <p class="updated" id="updated">No readings yet</p>
-
-        <section class="controls" id="controls" aria-disabled="true">
-            <h2 class="section-header">Air Conditioner</h2>
-            <div class="group">
-                <div class="row">
-                    <div class="segmented" id="mode" role="radiogroup" aria-label="Mode" data-value="">
-                        <span class="thumb" aria-hidden="true"></span>
-                        <button type="button" role="radio" aria-checked="false" data-mode="off">Off</button>
-                        <button type="button" role="radio" aria-checked="false" data-mode="cool">Cool</button>
-                    </div>
+        <!-- ================= Sign in (shown first) ================= -->
+        <div class="signin" id="signinView">
+            <div class="signin-hero">
+                <div class="app-icon" aria-hidden="true">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"
+                        stroke-linecap="round">
+                        <path d="M12 2v20M4.9 6l14.2 12M19.1 6 4.9 18" />
+                        <path d="m9 3.5 3 2 3-2M9 20.5l3-2 3 2" />
+                    </svg>
                 </div>
-                <div class="row">
-                    <div>
-                        <div class="row-label">Target</div>
-                        <div class="target" aria-live="polite"><span id="target">--</span><small>°C</small></div>
-                    </div>
-                    <div class="stepper">
-                        <button type="button" id="minus" aria-label="Lower target temperature">−</button>
-                        <button type="button" id="plus" aria-label="Raise target temperature">+</button>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="presets" id="presets" aria-label="Quick targets">
-                        <button type="button" data-temp="22" aria-pressed="false">22°</button>
-                        <button type="button" data-temp="24" aria-pressed="false">24°</button>
-                        <button type="button" data-temp="25" aria-pressed="false">25°</button>
-                        <button type="button" data-temp="26" aria-pressed="false">26°</button>
-                    </div>
-                </div>
+                <h1>Room Climate</h1>
+                <p>Sign in to your MQTT broker to continue.</p>
             </div>
-            <p class="footnote" id="acNote" role="status">Connect to control the air conditioner.</p>
-            <p class="footnote" id="irNote" hidden>Controlled by infrared, so this shows the last command sent, not
-                what the air conditioner is actually doing. If someone used the remote, it may be out of date. Tap the
-                selected mode to send it again.</p>
-        </section>
-
-        <section id="login">
-            <h2 class="section-header">Broker</h2>
             <form class="group" id="loginForm">
                 <label class="row field"><span>Username</span><input id="user" type="text" autocomplete="username"
                         autocapitalize="off" spellcheck="false" placeholder="Required" required /></label>
@@ -509,66 +587,214 @@
                         class="switch" role="switch" checked /></label>
             </form>
             <p class="footnote error" id="loginError" role="alert" hidden></p>
-            <button class="btn-primary" id="connectBtn" type="submit" form="loginForm">Connect</button>
-        </section>
+            <button class="btn-primary" id="connectBtn" type="submit" form="loginForm">Sign In</button>
+        </div>
 
-        <section id="account" hidden>
-            <div class="group">
-                <div class="row" style="padding:0"><button class="btn-plain" id="disconnectBtn" type="button">Disconnect</button></div>
-                <div class="row" style="padding:0"><button class="btn-plain destructive" id="forgetBtn"
-                        type="button">Disconnect and Forget Password</button></div>
+        <!-- ================= Dashboard (after sign-in) ================= -->
+        <div id="appView" hidden>
+            <header class="title">
+                <h1 class="large">Room Climate</h1>
+                <p class="conn" id="conn" data-state="connected" role="status"><span class="dot"></span><span
+                        id="connText">Connected</span></p>
+            </header>
+
+            <div class="readings" aria-live="polite">
+                <div class="tile">
+                    <div class="tile-label">Temperature</div>
+                    <div class="tile-value"><span id="temp">--</span><small>°C</small></div>
+                </div>
+                <div class="tile">
+                    <div class="tile-label">Humidity</div>
+                    <div class="tile-value"><span id="hum">--</span><small>%</small></div>
+                </div>
             </div>
-        </section>
+            <p class="updated" id="updated">Waiting for readings…</p>
+
+            <section class="controls" id="controls" aria-disabled="false">
+                <h2 class="section-header">Air Conditioner</h2>
+                <div class="group">
+                    <div class="row">
+                        <div class="segmented" id="mode" role="radiogroup" aria-label="Mode" data-value="">
+                            <span class="thumb" aria-hidden="true"></span>
+                            <button type="button" role="radio" aria-checked="false" data-mode="off">Off</button>
+                            <button type="button" role="radio" aria-checked="false" data-mode="cool">Cool</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <div class="row-label">Target</div>
+                            <div class="target" aria-live="polite"><span id="target">--</span><small>°C</small></div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" id="minus" aria-label="Lower target temperature">−</button>
+                            <button type="button" id="plus" aria-label="Raise target temperature">+</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="presets" id="presets" aria-label="Quick targets">
+                            <button type="button" data-temp="22" aria-pressed="false">22°</button>
+                            <button type="button" data-temp="24" aria-pressed="false">24°</button>
+                            <button type="button" data-temp="25" aria-pressed="false">25°</button>
+                            <button type="button" data-temp="26" aria-pressed="false">26°</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="footnote" id="acNote" role="status"></p>
+                <p class="footnote" id="irNote" hidden>Controlled by infrared, so this shows the last command sent, not
+                    what the air conditioner is actually doing. If someone used the remote, it may be out of date. Tap
+                    the selected mode to send it again.</p>
+            </section>
+
+            <section>
+                <h2 class="section-header">Room Controller</h2>
+                <div class="group">
+                    <div class="row"><span>Status</span><span class="value" id="dStatus">—</span></div>
+                    <div class="row"><span>Last heard</span><span class="value" id="dHeard">—</span></div>
+                    <div class="row"><span>Wi-Fi network</span><span class="value" id="dSsid">—</span></div>
+                    <div class="row"><span>Signal</span><span class="value"><span id="dRssi">—</span><span
+                                class="bars" id="dBars" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
+                    </div>
+                    <div class="row"><span>IP address</span><span class="value mono" id="dIp">—</span></div>
+                    <div class="row"><span>Uptime</span><span class="value" id="dUptime">—</span></div>
+                    <div class="row"><span>Chip temperature</span><span class="value" id="dChip">—</span></div>
+                    <div class="row"><span>ESPHome</span><span class="value" id="dVersion">—</span></div>
+                </div>
+                <p class="footnote">A dash means the room controller doesn’t publish that value yet.</p>
+            </section>
+
+            <section>
+                <h2 class="section-header">This Connection</h2>
+                <div class="group">
+                    <div class="row"><span>Connected for</span><span class="value" id="sUp">—</span></div>
+                    <div class="row"><span>Broker latency</span><span class="value" id="sPing">—</span></div>
+                    <div class="row"><span>Download</span><span class="value" id="sDown">—</span></div>
+                    <div class="row"><span>Upload</span><span class="value" id="sUpload">—</span></div>
+                    <div class="row"><span>Protocol</span><span class="value" id="sProto">MQTT over secure WebSocket</span></div>
+                </div>
+                <p class="footnote">Traffic between this browser and the broker. The room controller can’t report its
+                    own network traffic.</p>
+            </section>
+
+            <section>
+                <h2 class="section-header">For Nerds</h2>
+                <details class="group explorer" id="topicsBox">
+                    <summary class="row"><span>All topics</span><span class="value" id="topicCount">0</span></summary>
+                    <div id="topicList"></div>
+                </details>
+                <p class="footnote">Every topic the room controller publishes, with its latest value.</p>
+            </section>
+
+            <section>
+                <div class="group">
+                    <div class="row" style="padding:0"><button class="btn-plain" id="disconnectBtn"
+                            type="button">Sign Out</button></div>
+                    <div class="row" style="padding:0"><button class="btn-plain destructive" id="forgetBtn"
+                            type="button">Sign Out and Forget Login</button></div>
+                </div>
+            </section>
+        </div>
     </main>
 
     <script>
         const BROKER = 'wss://x1ad7f33.ala.asia-southeast1.emqxsl.com:8084/mqtt';
+        const PREFIX = 'hub1';
         const T = {
-            temp: 'hub1/sensor/room_temperature/state',
-            hum: 'hub1/sensor/room_humidity/state',
-            modeState: 'hub1/climate/room_ac/mode/state',
-            modeCmd: 'hub1/climate/room_ac/mode/command',
-            targetState: 'hub1/climate/room_ac/target_temperature/state',
-            targetCmd: 'hub1/climate/room_ac/target_temperature/command',
-            status: 'hub1/status',
+            temp: `${PREFIX}/sensor/room_temperature/state`,
+            hum: `${PREFIX}/sensor/room_humidity/state`,
+            modeState: `${PREFIX}/climate/room_ac/mode/state`,
+            modeCmd: `${PREFIX}/climate/room_ac/mode/command`,
+            targetState: `${PREFIX}/climate/room_ac/target_temperature/state`,
+            targetCmd: `${PREFIX}/climate/room_ac/target_temperature/command`,
+            status: `${PREFIX}/status`,
+            // Device details (ESPHome names -> topics; see the config snippet in the repo notes)
+            rssi: `${PREFIX}/sensor/wifi_signal/state`,
+            ssid: `${PREFIX}/text_sensor/connected_ssid/state`,
+            ip: `${PREFIX}/text_sensor/ip_address/state`,
+            uptime: `${PREFIX}/sensor/uptime/state`,
+            chip: `${PREFIX}/sensor/chip_temperature/state`,
+            version: `${PREFIX}/text_sensor/esphome_version/state`,
+            pingBase: `${PREFIX}/web/ping/`, // our own latency probe; the ESP ignores it
         };
-        const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000;
+        const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000, PING_EVERY = 10000;
         const PASS_KEY = 'emqx_pass';
         const USER_KEY = 'emqx_user';
 
         const $ = (id) => document.getElementById(id);
         const els = {
+            signinView: $('signinView'), appView: $('appView'),
             conn: $('conn'), connText: $('connText'), temp: $('temp'), hum: $('hum'), updated: $('updated'),
             controls: $('controls'), mode: $('mode'), target: $('target'), minus: $('minus'), plus: $('plus'),
-            presets: $('presets'), acNote: $('acNote'), login: $('login'), loginForm: $('loginForm'),
-            user: $('user'), pass: $('pass'), remember: $('remember'), loginError: $('loginError'),
-            connectBtn: $('connectBtn'), account: $('account'),
+            presets: $('presets'), acNote: $('acNote'), irNote: $('irNote'), loginForm: $('loginForm'),
+            user: $('user'), pass: $('pass'), remember: $('remember'), loginError: $('loginError'), connectBtn: $('connectBtn'),
+            dStatus: $('dStatus'), dHeard: $('dHeard'), dSsid: $('dSsid'), dRssi: $('dRssi'), dBars: $('dBars'), dIp: $('dIp'),
+            dUptime: $('dUptime'), dChip: $('dChip'), dVersion: $('dVersion'),
+            sUp: $('sUp'), sPing: $('sPing'), sDown: $('sDown'), sUpload: $('sUpload'),
+            topicsBox: $('topicsBox'), topicCount: $('topicCount'), topicList: $('topicList'),
         };
 
         let client = null;
-        const state = {
-            reportedMode: null,   // what the AC last said
-            reportedTarget: null,
-            deviceOnline: null,  // from hub1/status
-            target: null,         // what we show (may be ahead of reported while sending)
-            lastReading: 0,
-            pendingMode: null, modeTimer: null,
-            targetTimer: null, targetAckTimer: null, lastTargetEdit: 0,
-        };
+        let state;
 
-        // ---------- connection ----------
+        function freshState() {
+            return {
+                reportedMode: null, reportedTarget: null, target: null, deviceOnline: null,
+                lastReading: 0, lastHeard: 0,
+                pendingMode: null, modeTimer: null, targetTimer: null, targetAckTimer: null, lastTargetEdit: 0,
+                uptimeSecs: null, uptimeAt: 0,
+                connectedAt: 0, bytesIn: 0, bytesOut: 0, msgsIn: 0, msgsOut: 0, latency: null, pingTimer: null,
+                topics: new Map(), topicsDirty: false,
+            };
+        }
+        state = freshState();
+
+        // ---------- formatting ----------
+        function ago(ms) {
+            const s = Math.max(0, Math.round(ms / 1000));
+            if (s < 5) return 'just now';
+            if (s < 60) return `${s} s ago`;
+            if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+            return `${Math.floor(s / 3600)} h ago`;
+        }
+        function duration(secs) {
+            secs = Math.max(0, Math.floor(secs));
+            const d = Math.floor(secs / 86400), h = Math.floor(secs % 86400 / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60;
+            if (d) return `${d}d ${h}h ${m}m`;
+            if (h) return `${h}h ${m}m`;
+            if (m) return `${m}m ${String(s).padStart(2, '0')}s`;
+            return `${s}s`;
+        }
+        function bytes(n) {
+            if (n < 1024) return `${n} B`;
+            if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+            return `${(n / 1024 / 1024).toFixed(2)} MB`;
+        }
+        function signal(dbm) {
+            // Rough RSSI bands for 2.4 GHz Wi-Fi
+            if (dbm >= -55) return { level: 4, word: 'Excellent' };
+            if (dbm >= -65) return { level: 3, word: 'Good' };
+            if (dbm >= -75) return { level: 2, word: 'Fair' };
+            return { level: 1, word: 'Weak' };
+        }
+
+        // ---------- views ----------
+        function showSignin(errorMsg) {
+            els.appView.hidden = true;
+            els.signinView.hidden = false;
+            els.connectBtn.disabled = false;
+            els.connectBtn.textContent = 'Sign In';
+            showLoginError(errorMsg || '');
+        }
+
+        function showApp() {
+            els.signinView.hidden = true;
+            els.appView.hidden = false;
+            showLoginError('');
+        }
+
         function setConn(kind, text) {
             els.conn.dataset.state = kind;
             els.connText.textContent = text;
-            const connected = kind === 'connected';
-            els.controls.setAttribute('aria-disabled', String(!connected));
-            els.controls.querySelectorAll('button').forEach((b) => { b.tabIndex = connected ? 0 : -1; });
-            els.login.hidden = connected || kind === 'connecting' && !!client && client.__everConnected;
-            els.account.hidden = !client;
-            if (!connected && !state.reportedMode) {
-                els.acNote.textContent = 'Connect to control the air conditioner.';
-                els.acNote.className = 'footnote';
-            }
+            els.controls.setAttribute('aria-disabled', String(kind !== 'connected'));
         }
 
         function showLoginError(msg) {
@@ -576,67 +802,92 @@
             els.loginError.hidden = !msg;
         }
 
+        // Clear every value so nothing from the last session stays on screen.
+        function wipe() {
+            clearTimeout(state.modeTimer); clearTimeout(state.targetTimer); clearTimeout(state.targetAckTimer);
+            clearInterval(state.pingTimer);
+            state = freshState();
+            for (const el of [els.temp, els.hum]) el.textContent = '--';
+            for (const el of [els.dStatus, els.dHeard, els.dSsid, els.dRssi, els.dIp, els.dUptime, els.dChip, els.dVersion,
+                els.sUp, els.sPing, els.sDown, els.sUpload]) el.textContent = '—';
+            els.dBars.dataset.level = '0';
+            els.updated.textContent = 'Waiting for readings…';
+            renderMode(null);
+            renderTarget(null);
+            els.acNote.textContent = '';
+            els.irNote.hidden = true;
+            els.topicList.replaceChildren();
+            els.topicCount.textContent = '0';
+            els.topicsBox.open = false;
+        }
+
+        // ---------- connection ----------
         function connect() {
             const username = els.user.value.trim();
             const password = els.pass.value;
             if (!username || !password) { showLoginError('Enter your username and password.'); return; }
             if (typeof mqtt === 'undefined') { showLoginError('Couldn’t load the MQTT library. Check your connection and reload.'); return; }
 
-            disconnect(false);
+            endClient();
+            wipe();
             showLoginError('');
             els.connectBtn.disabled = true;
-            els.connectBtn.textContent = 'Connecting…';
-            setConn('connecting', 'Connecting…');
+            els.connectBtn.textContent = 'Signing In…';
 
-            if (els.remember.checked) {
-                localStorage.setItem(USER_KEY, username);
-                localStorage.setItem(PASS_KEY, password);
-            } else {
-                localStorage.removeItem(USER_KEY);
-                localStorage.removeItem(PASS_KEY);
-            }
-
-            const c = mqtt.connect(BROKER, {
-                username, password,
-                clientId: 'web_' + Math.random().toString(16).slice(2, 10),
-                reconnectPeriod: 4000,
-                connectTimeout: 10000,
-            });
+            const clientId = 'web_' + Math.random().toString(16).slice(2, 10);
+            const c = mqtt.connect(BROKER, { username, password, clientId, reconnectPeriod: 4000, connectTimeout: 10000 });
+            c.__id = clientId;
             client = c;
 
-            c.on('connect', () => {
-                c.__everConnected = true;
-                els.connectBtn.disabled = false;
-                els.connectBtn.textContent = 'Connect';
-                setConn('connected', 'Connected');
-                renderNote();
-                c.subscribe('hub1/#');
+            // Count this browser's traffic (MQTT packet size: header + remaining length).
+            c.on('packetreceive', (p) => {
+                if (client !== c) return;
+                state.bytesIn += (p.length || 0) + 2;
+                if (p.cmd === 'publish') state.msgsIn++;
+            });
+            c.on('packetsend', (p) => {
+                if (client !== c) return;
+                state.bytesOut += (p.length || 0) + 2;
+                if (p.cmd === 'publish') state.msgsOut++;
             });
 
-            c.on('reconnect', () => { if (client === c) setConn('connecting', c.__everConnected ? 'Reconnecting…' : 'Connecting…'); });
-            c.on('offline', () => { if (client === c) setConn('connecting', 'Offline · retrying'); });
+            c.on('connect', () => {
+                if (client !== c) return;
+                const first = !c.__everConnected;
+                c.__everConnected = true;
+                if (first) {
+                    if (els.remember.checked) {
+                        localStorage.setItem(USER_KEY, username);
+                        localStorage.setItem(PASS_KEY, password);
+                    } else {
+                        localStorage.removeItem(USER_KEY);
+                        localStorage.removeItem(PASS_KEY);
+                    }
+                    showApp();
+                }
+                state.connectedAt = Date.now();
+                setConn('connected', 'Connected');
+                renderNote();
+                c.subscribe(`${PREFIX}/#`);
+                clearInterval(state.pingTimer);
+                ping();
+                state.pingTimer = setInterval(ping, PING_EVERY);
+            });
+
+            c.on('reconnect', () => { if (client === c && c.__everConnected) setConn('connecting', 'Reconnecting…'); });
+            c.on('offline', () => { if (client === c && c.__everConnected) setConn('connecting', 'Offline · retrying'); });
 
             c.on('error', (err) => {
                 if (client !== c) return;
                 // 4 = bad username or password, 5 = not authorised: retrying won't help.
                 const auth = err && (err.code === 4 || err.code === 5 || /auth|password/i.test(err.message || ''));
                 if (auth) {
-                    c.end(true);
-                    client = null;
+                    endClient();
+                    wipe();
                     localStorage.removeItem(PASS_KEY);
-                    els.connectBtn.disabled = false;
-                    els.connectBtn.textContent = 'Connect';
-                    setConn('error', 'Sign-in failed');
-                    els.login.hidden = false;
-                    showLoginError('Wrong username or password.');
+                    showSignin('Wrong username or password.');
+                    els.pass.value = '';
                     els.pass.focus();
-                }
-            });
-
-            c.on('close', () => {
-                if (client === c && !c.__everConnected) {
-                    els.connectBtn.disabled = false;
-                    els.connectBtn.textContent = 'Connect';
                 }
             });
 
@@ -645,78 +896,166 @@
             // Give up on a first connection that never comes up.
             setTimeout(() => {
                 if (client === c && !c.__everConnected) {
-                    c.end(true);
-                    client = null;
-                    els.connectBtn.disabled = false;
-                    els.connectBtn.textContent = 'Connect';
-                    setConn('error', 'Couldn’t reach the broker');
-                    showLoginError('Couldn’t reach the broker. Check your internet connection and try again.');
+                    endClient();
+                    showSignin('Couldn’t reach the broker. Check your internet connection and try again.');
                 }
             }, 15000);
         }
 
-        function disconnect(updateUi = true) {
+        function endClient() {
             if (client) { client.end(true); client = null; }
-            clearTimeout(state.modeTimer); clearTimeout(state.targetTimer); clearTimeout(state.targetAckTimer);
-            state.pendingMode = null;
-            if (updateUi) {
-                els.login.hidden = false;
-                els.connectBtn.disabled = false;
-                els.connectBtn.textContent = 'Connect';
-                setConn('idle', 'Not connected');
+        }
+
+        function signOut(forget) {
+            endClient();
+            wipe();
+            if (forget) {
+                localStorage.removeItem(PASS_KEY);
+                localStorage.removeItem(USER_KEY);
+                els.user.value = '';
             }
+            els.pass.value = '';
+            showSignin();
         }
 
         function publish(topic, payload) {
             if (!client || !client.connected) {
-                els.acNote.textContent = 'Not connected. Your change wasn’t sent.';
-                els.acNote.className = 'footnote error';
+                renderNote('Not connected. Your change wasn’t sent.', 'error');
                 return false;
             }
             client.publish(topic, String(payload));
             return true;
         }
 
-        // ---------- incoming state ----------
+        function ping() {
+            if (client && client.connected) client.publish(T.pingBase + client.__id, String(Date.now()));
+        }
+
+        // ---------- incoming ----------
+        // Exact topic first; otherwise recognise device details by name, since ESPHome
+        // derives topic names from entity names (e.g. "WiFi Signal" -> wifi_signal).
+        function classify(topic) {
+            for (const k of ['temp', 'hum', 'modeState', 'targetState', 'status', 'rssi', 'ssid', 'ip', 'uptime', 'chip', 'version']) {
+                if (topic === T[k]) return k;
+            }
+            // Text values may arrive under sensor/ or text_sensor/ depending on the ESPHome version.
+            const m = topic.match(/^[^/]+\/(?:sensor|text_sensor)\/([^/]+)\/state$/);
+            if (!m) return null;
+            const id = m[1];
+            if (/wi_?fi.*signal|rssi/.test(id)) return 'rssi';
+            if (/uptime/.test(id)) return 'uptime';
+            if (/(chip|internal|cpu|esp).*temp/.test(id)) return 'chip';
+            if (/ssid/.test(id) && !/bssid/.test(id)) return 'ssid';
+            if (/(^|_)ip(_address)?$|ip_address/.test(id)) return 'ip';
+            if (/version/.test(id)) return 'version';
+            return null;
+        }
+
+        function renderTopics() {
+            els.topicCount.textContent = String(state.topics.size);
+            if (!els.topicsBox.open || !state.topicsDirty) return;
+            state.topicsDirty = false;
+            const rows = [...state.topics.keys()].sort().map((t) => {
+                const row = document.createElement('div');
+                row.className = 'topic';
+                const code = document.createElement('code');
+                code.textContent = t;
+                const val = document.createElement('span');
+                // Values are untrusted text: strip terminal colour codes, keep it short.
+                const v = state.topics.get(t).replace(/\x1b\[[0-9;]*m/g, '');
+                val.textContent = v.length > 120 ? v.slice(0, 120) + '…' : (v || '(empty)');
+                row.append(code, val);
+                return row;
+            });
+            els.topicList.replaceChildren(...rows);
+        }
+
         function onMessage(topic, buf) {
             const v = buf.toString().trim();
-            if (topic === T.temp || topic === T.hum) {
-                const n = Number(v);
-                (topic === T.temp ? els.temp : els.hum).textContent = Number.isFinite(n) ? n.toFixed(topic === T.temp ? 1 : 0) : v;
-                state.lastReading = Date.now();
-                renderUpdated();
-            } else if (topic === T.modeState) {
-                state.reportedMode = v.toLowerCase();
-                if (state.pendingMode && state.pendingMode === state.reportedMode) {
-                    clearTimeout(state.modeTimer);
-                    state.pendingMode = null;
+
+            if (topic.startsWith(T.pingBase)) {
+                if (client && topic === T.pingBase + client.__id) state.latency = Date.now() - Number(v);
+                return;
+            }
+            if (topic.endsWith('/command')) return; // other people's commands
+            state.lastHeard = Date.now();
+            state.topics.set(topic, v);
+            state.topicsDirty = true;
+
+            const key = classify(topic);
+            switch (key ? T[key] : topic) {
+                case T.temp:
+                case T.hum: {
+                    const n = Number(v);
+                    (topic === T.temp ? els.temp : els.hum).textContent = Number.isFinite(n) ? n.toFixed(topic === T.temp ? 1 : 0) : v;
+                    state.lastReading = Date.now();
+                    break;
                 }
-                if (!state.pendingMode) renderMode(state.reportedMode);
-                renderNote();
-            } else if (topic === T.status) {
-                state.deviceOnline = v.toLowerCase() === 'online';
-                renderNote();
-            } else if (topic === T.targetState) {
-                const n = Math.round(Number(v));
-                if (!Number.isFinite(n)) return;
-                state.reportedTarget = n;
-                if (state.target === n) clearTimeout(state.targetAckTimer);
-                // Don't fight the user while they're tapping the stepper.
-                if (Date.now() - state.lastTargetEdit > 2500) renderTarget(n);
-                renderNote();
+                case T.modeState:
+                    state.reportedMode = v.toLowerCase();
+                    if (state.pendingMode && state.pendingMode === state.reportedMode) {
+                        clearTimeout(state.modeTimer);
+                        state.pendingMode = null;
+                    }
+                    if (!state.pendingMode) renderMode(state.reportedMode);
+                    renderNote();
+                    break;
+                case T.targetState: {
+                    const n = Math.round(Number(v));
+                    if (!Number.isFinite(n)) return;
+                    state.reportedTarget = n;
+                    if (state.target === n) clearTimeout(state.targetAckTimer);
+                    // Don't fight the user while they're tapping the stepper.
+                    if (Date.now() - state.lastTargetEdit > 2500) renderTarget(n);
+                    renderNote();
+                    break;
+                }
+                case T.status:
+                    state.deviceOnline = v.toLowerCase() === 'online';
+                    els.dStatus.textContent = state.deviceOnline ? 'Online' : 'Offline';
+                    renderNote();
+                    break;
+                case T.rssi: {
+                    const n = Math.round(Number(v));
+                    if (!Number.isFinite(n)) return;
+                    const s = signal(n);
+                    els.dRssi.textContent = `${n} dBm · ${s.word}`;
+                    els.dBars.dataset.level = String(s.level);
+                    break;
+                }
+                case T.ssid: els.dSsid.textContent = v || '—'; break;
+                case T.ip: els.dIp.textContent = v || '—'; break;
+                case T.version: els.dVersion.textContent = v.split(' ')[0] || '—'; break;
+                case T.chip: {
+                    const n = Number(v);
+                    els.dChip.textContent = Number.isFinite(n) ? `${n.toFixed(1)} °C` : v;
+                    break;
+                }
+                case T.uptime: {
+                    const n = Number(v);
+                    if (Number.isFinite(n)) { state.uptimeSecs = n; state.uptimeAt = Date.now(); }
+                    break;
+                }
             }
         }
 
-        function renderUpdated() {
-            if (!state.lastReading) return;
-            const s = Math.round((Date.now() - state.lastReading) / 1000);
-            els.updated.textContent = s < 10 ? 'Updated just now'
-                : s < 60 ? `Updated ${s} seconds ago`
-                    : s < 3600 ? `Updated ${Math.round(s / 60)} min ago`
-                        : `Updated ${new Date(state.lastReading).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+        // Live values (timers, counters) refresh once a second.
+        setInterval(tick, 1000);
+        function tick() {
+            if (els.appView.hidden) return;
+            const now = Date.now();
+            if (state.lastReading) els.updated.textContent = `Updated ${ago(now - state.lastReading)}`;
+            if (state.lastHeard) els.dHeard.textContent = ago(now - state.lastHeard);
+            if (state.uptimeSecs !== null) els.dUptime.textContent = duration(state.uptimeSecs + (now - state.uptimeAt) / 1000);
+            if (client && client.connected && state.connectedAt) els.sUp.textContent = duration((now - state.connectedAt) / 1000);
+            if (state.latency !== null) els.sPing.textContent = `${state.latency} ms`;
+            const msgs = (n) => `${n} ${n === 1 ? 'message' : 'messages'}`;
+            els.sDown.textContent = `${bytes(state.bytesIn)} · ${msgs(state.msgsIn)}`;
+            els.sUpload.textContent = `${bytes(state.bytesOut)} · ${msgs(state.msgsOut)}`;
+            renderTopics();
         }
-        setInterval(renderUpdated, 10000);
 
+        // ---------- AC rendering ----------
         function renderMode(mode) {
             const known = mode === 'off' || mode === 'cool';
             els.mode.dataset.value = known ? mode : '';
@@ -742,22 +1081,20 @@
             if (!m) { els.acNote.textContent = 'Waiting for the room controller…'; els.acNote.className = 'footnote'; return; }
             const t = state.reportedTarget;
             const name = m.charAt(0).toUpperCase() + m.slice(1);
-            // e.g. "Off · set to 25°C", "Cooling to 25°C", "Dry · set to 25°C"
-            els.acNote.textContent =
-                m === 'cool' ? (t != null ? `Cooling to ${t}°C` : 'Cooling')
-                    : t != null ? `${name} · set to ${t}°C` : name;
+            // e.g. "Off · set to 25°C", "Cooling to 25°C"
+            els.acNote.textContent = m === 'cool' ? (t != null ? `Cooling to ${t}°C` : 'Cooling')
+                : t != null ? `${name} · set to ${t}°C` : name;
             els.acNote.className = 'footnote';
-            $('irNote').hidden = false;
+            els.irNote.hidden = false;
         }
 
-        // ---------- commands ----------
+        // ---------- AC commands ----------
         els.mode.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-mode]');
             if (!btn) return;
             const mode = btn.dataset.mode;
             if (mode === state.pendingMode) return; // already sending this
-            // IR can't see the real AC, so tapping the selected mode sends it again
-            // (e.g. the AC was turned on with the remote while this still says Off).
+            // IR can't see the real AC, so tapping the selected mode sends it again.
             if (!state.pendingMode && mode === state.reportedMode) {
                 if (!publish(T.modeCmd, mode)) return;
                 renderNote(mode === 'off' ? 'Sent Off again.' : 'Sent Cool again.');
@@ -798,7 +1135,6 @@
                 renderNote(`Setting target to ${t}°C…`);
                 clearTimeout(state.targetAckTimer);
                 state.targetAckTimer = setTimeout(() => {
-                    // Only warn if the AC publishes target state at all.
                     if (state.reportedTarget !== null && state.reportedTarget !== t) {
                         renderNote('The room controller didn’t confirm the new target.', 'warn');
                     } else {
@@ -816,25 +1152,20 @@
         });
 
         // ---------- sign in / out ----------
+        els.topicsBox.addEventListener('toggle', () => { state.topicsDirty = true; renderTopics(); });
         els.loginForm.addEventListener('submit', (e) => { e.preventDefault(); connect(); });
-        $('disconnectBtn').addEventListener('click', () => disconnect());
-        $('forgetBtn').addEventListener('click', () => {
-            localStorage.removeItem(PASS_KEY);
-            localStorage.removeItem(USER_KEY);
-            els.user.value = '';
-            els.pass.value = '';
-            disconnect();
-        });
+        $('disconnectBtn').addEventListener('click', () => signOut(false));
+        $('forgetBtn').addEventListener('click', () => signOut(true));
 
-        renderTarget(null);
-        setConn('idle', 'Not connected');
+        wipe();
+        showSignin();
 
         // Nothing is prefilled in the page source; a saved login comes only from this device.
         const savedUser = localStorage.getItem(USER_KEY);
         if (savedUser) els.user.value = savedUser;
-        const saved = localStorage.getItem(PASS_KEY);
-        if (saved && savedUser) {
-            els.pass.value = saved;
+        const savedPass = localStorage.getItem(PASS_KEY);
+        if (savedUser && savedPass) {
+            els.pass.value = savedPass;
             window.addEventListener('load', connect);
         }
     </script>
