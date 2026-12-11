@@ -517,6 +517,39 @@
             color: var(--red);
         }
 
+        /* Wi-Fi picker: iOS-style checkmark list */
+        .pick {
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .pick:disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+
+        .pick .pick-name {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .pick .pick-sub {
+            font-size: 13px;
+            color: var(--secondary);
+        }
+
+        .pick .check {
+            color: var(--blue);
+            font-weight: 600;
+            visibility: hidden;
+        }
+
+        .pick[aria-checked="true"] .check {
+            visibility: visible;
+        }
+
         /* All-topics explorer */
         .explorer summary {
             list-style: none;
@@ -676,6 +709,13 @@
                 <p class="footnote">A dash means the room controller doesn’t publish that value yet.</p>
             </section>
 
+            <section id="wifiSection" hidden>
+                <h2 class="section-header">Wi-Fi</h2>
+                <div class="group" id="wifiList" role="radiogroup" aria-label="Room controller Wi-Fi network"></div>
+                <p class="footnote" id="wifiNote" role="status">Only networks saved on the room controller are listed.
+                    Passwords stay on the device.</p>
+            </section>
+
             <section>
                 <h2 class="section-header">This Connection</h2>
                 <div class="group">
@@ -745,6 +785,7 @@
             dHeap: $('dHeap'), dLoop: $('dLoop'), dReset: $('dReset'),
             feels: $('feels'), dew: $('dew'), rtToday: $('rtToday'), rtYday: $('rtYday'),
             sUp: $('sUp'), sPing: $('sPing'), sDown: $('sDown'), sUpload: $('sUpload'),
+            wifiSection: $('wifiSection'), wifiList: $('wifiList'), wifiNote: $('wifiNote'),
             topicsBox: $('topicsBox'), topicCount: $('topicCount'), topicList: $('topicList'),
         };
 
@@ -757,6 +798,8 @@
                 lastReading: 0, lastHeard: 0,
                 pendingMode: null, modeTimer: null, targetTimer: null, targetAckTimer: null, lastTargetEdit: 0,
                 uptimeSecs: null, uptimeAt: 0,
+                wifiChoices: [], wifiPick: null, wifiCmd: null, ssid: null,
+                wifiPending: null, wifiSawOffline: false, wifiTimer: null,
                 connectedAt: 0, bytesIn: 0, bytesOut: 0, msgsIn: 0, msgsOut: 0, latency: null, pingTimer: null,
                 topics: new Map(), topicsDirty: false,
             };
@@ -798,10 +841,10 @@
             return `${(n / 1024 / 1024).toFixed(2)} MB`;
         }
         function signal(dbm) {
-            // Rough RSSI bands for 2.4 GHz Wi-Fi
-            if (dbm >= -55) return { level: 4, word: 'Excellent' };
-            if (dbm >= -65) return { level: 3, word: 'Good' };
-            if (dbm >= -75) return { level: 2, word: 'Fair' };
+            // What the signal means for a small sensor sending a few bytes: -70 is plenty.
+            if (dbm >= -60) return { level: 4, word: 'Excellent' };
+            if (dbm >= -70) return { level: 3, word: 'Good' };
+            if (dbm >= -80) return { level: 2, word: 'Fair' };
             return { level: 1, word: 'Weak' };
         }
 
@@ -834,7 +877,7 @@
         // Clear every value so nothing from the last session stays on screen.
         function wipe() {
             clearTimeout(state.modeTimer); clearTimeout(state.targetTimer); clearTimeout(state.targetAckTimer);
-            clearInterval(state.pingTimer);
+            clearInterval(state.pingTimer); clearTimeout(state.wifiTimer);
             state = freshState();
             for (const el of [els.temp, els.hum]) el.textContent = '--';
             for (const el of [els.dStatus, els.dHeard, els.dSsid, els.dRssi, els.dIp, els.dUptime, els.dChip, els.dVersion,
@@ -848,6 +891,9 @@
             renderTarget(null);
             els.acNote.textContent = '';
             els.irNote.hidden = true;
+            els.wifiList.replaceChildren();
+            els.wifiSection.hidden = true;
+            wifiNote();
             els.topicList.replaceChildren();
             els.topicCount.textContent = '0';
             els.topicsBox.open = false;
@@ -970,6 +1016,8 @@
             for (const k of ['temp', 'hum', 'modeState', 'targetState', 'status', 'rssi', 'ssid', 'ip', 'uptime', 'chip', 'version']) {
                 if (topic === T[k]) return k;
             }
+            const sel = topic.match(/^[^/]+\/select\/([^/]+)\/state$/);
+            if (sel && /wi_?-?fi_?network/.test(sel[1])) return 'wifiPick';
             // Text values may arrive under sensor/ or text_sensor/ depending on the ESPHome version.
             const m = topic.match(/^[^/]+\/(?:sensor|text_sensor)\/([^/]+)\/state$/);
             if (!m) return null;
@@ -981,6 +1029,7 @@
             if (/heap_free|free_heap/.test(id)) return 'heap';
             if (/loop_time/.test(id)) return 'loop';
             if (/reset_reason/.test(id)) return 'reset';
+            if (/wi_?-?fi_?choices/.test(id)) return 'wifiChoices';
             if (/wi_?fi.*signal|rssi/.test(id)) return 'rssi';
             if (/uptime/.test(id)) return 'uptime';
             if (/(chip|internal|cpu|esp).*temp/.test(id)) return 'chip';
@@ -1051,6 +1100,7 @@
                 }
                 case 'status':
                     state.deviceOnline = v.toLowerCase() === 'online';
+                    wifiStatus();
                     els.dStatus.textContent = state.deviceOnline ? 'Online' : 'Offline';
                     renderNote();
                     break;
@@ -1062,7 +1112,21 @@
                     els.dBars.dataset.level = String(s.level);
                     break;
                 }
-                case 'ssid': els.dSsid.textContent = v || '—'; break;
+                case 'ssid':
+                    els.dSsid.textContent = v || '—';
+                    state.ssid = v || null;
+                    wifiResolve();
+                    renderWifi();
+                    break;
+                case 'wifiChoices':
+                    state.wifiChoices = v.split('|').map((x) => x.trim()).filter(Boolean);
+                    renderWifi();
+                    break;
+                case 'wifiPick':
+                    state.wifiPick = v;
+                    state.wifiCmd = topic.replace(/\/state$/, '/command');
+                    renderWifi();
+                    break;
                 case 'ip': els.dIp.textContent = v || '—'; break;
                 case 'version': els.dVersion.textContent = v.split(' ')[0] || '—'; break;
                 case 'chip': els.dChip.textContent = num ? `${n.toFixed(1)} °C` : '—'; break;
@@ -1189,6 +1253,97 @@
         els.presets.addEventListener('click', (e) => {
             const b = e.target.closest('[data-temp]');
             if (b) setTarget(Number(b.dataset.temp));
+        });
+
+        // ---------- Wi-Fi switching ----------
+        // The page only sends the network's name; the ESP looks up the password itself.
+        const WIFI_TIMEOUT = 120000;
+        const isAuto = (c) => /^auto/i.test(c);
+
+        function wifiNote(text = 'Only networks saved on the room controller are listed. Passwords stay on the device.', cls = '') {
+            els.wifiNote.textContent = text;
+            els.wifiNote.className = 'footnote ' + cls;
+        }
+
+        function renderWifi() {
+            const ready = state.wifiChoices.length > 0 && state.wifiCmd;
+            els.wifiSection.hidden = !ready;
+            if (!ready) return;
+            const rows = state.wifiChoices.map((c) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'row pick';
+                b.setAttribute('role', 'radio');
+                b.dataset.choice = c;
+                b.setAttribute('aria-checked', String(c === state.wifiPick));
+                b.disabled = !!state.wifiPending;
+                const name = document.createElement('span');
+                name.className = 'pick-name';
+                const title = document.createElement('span');
+                title.textContent = isAuto(c) ? 'Automatic' : c;
+                name.append(title);
+                let sub = '';
+                if (isAuto(c)) sub = 'Strongest of the usual networks';
+                if (!isAuto(c) && c === state.ssid) sub = 'Connected';
+                if (state.wifiPending === c) sub = 'Switching…';
+                if (sub) {
+                    const s = document.createElement('span');
+                    s.className = 'pick-sub';
+                    s.textContent = sub;
+                    name.append(s);
+                }
+                const check = document.createElement('span');
+                check.className = 'check';
+                check.setAttribute('aria-hidden', 'true');
+                check.textContent = '✓';
+                b.append(name, check);
+                return b;
+            });
+            els.wifiList.replaceChildren(...rows);
+        }
+
+        function wifiDone(text, cls = '') {
+            clearTimeout(state.wifiTimer);
+            state.wifiPending = null;
+            state.wifiSawOffline = false;
+            wifiNote(text, cls);
+            renderWifi();
+        }
+
+        // Called when the connected network changes.
+        function wifiResolve() {
+            const p = state.wifiPending;
+            if (!p || !state.ssid) return;
+            if (!isAuto(p) && state.ssid === p) wifiDone(`Connected to ${p}.`);
+            else if (!isAuto(p) && state.wifiSawOffline && state.deviceOnline)
+                wifiDone(`Couldn’t join ${p}. The room controller restarted and is back on ${state.ssid}.`, 'warn');
+        }
+
+        // Called when the device goes offline or comes back.
+        function wifiStatus() {
+            if (!state.wifiPending) return;
+            if (state.deviceOnline === false) { state.wifiSawOffline = true; return; }
+            if (isAuto(state.wifiPending) && state.wifiSawOffline)
+                wifiDone(state.ssid ? `Back on the usual networks.` : 'The room controller is back online.');
+        }
+
+        els.wifiList.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-choice]');
+            if (!b || state.wifiPending) return;
+            const c = b.dataset.choice;
+            if (c === state.wifiPick && (isAuto(c) || c === state.ssid)) return; // already there
+            const label = isAuto(c) ? 'the usual networks' : `“${c}”`;
+            const ok = confirm(`Switch the room controller to ${label}?\n\n` +
+                'It will go offline for up to a minute. If it can’t join, it restarts on its usual network.');
+            if (!ok || !publish(state.wifiCmd, c)) return;
+            state.wifiPending = c;
+            state.wifiSawOffline = false;
+            wifiNote(isAuto(c) ? 'Restarting the room controller…' : `Switching to ${c}…`);
+            renderWifi();
+            clearTimeout(state.wifiTimer);
+            state.wifiTimer = setTimeout(() => wifiDone(
+                'No word from the room controller yet. It may still be reconnecting. Check back in a minute.', 'warn'),
+                WIFI_TIMEOUT);
         });
 
         // ---------- sign in / out ----------
