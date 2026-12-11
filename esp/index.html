@@ -494,7 +494,8 @@
             </div>
             <p class="footnote" id="acNote" role="status">Connect to control the air conditioner.</p>
             <p class="footnote" id="irNote" hidden>Controlled by infrared, so this shows the last command sent, not
-                what the air conditioner is actually doing. If someone used the remote, it may be out of date.</p>
+                what the air conditioner is actually doing. If someone used the remote, it may be out of date. Tap the
+                selected mode to send it again.</p>
         </section>
 
         <section id="login">
@@ -748,7 +749,16 @@
             const btn = e.target.closest('[data-mode]');
             if (!btn) return;
             const mode = btn.dataset.mode;
-            if (mode === (state.pendingMode || state.reportedMode)) return;
+            if (mode === state.pendingMode) return; // already sending this
+            // IR can't see the real AC, so tapping the selected mode sends it again
+            // (e.g. the AC was turned on with the remote while this still says Off).
+            if (!state.pendingMode && mode === state.reportedMode) {
+                if (!publish(T.modeCmd, mode)) return;
+                renderNote(mode === 'off' ? 'Sent Off again.' : 'Sent Cool again.');
+                clearTimeout(state.modeTimer);
+                state.modeTimer = setTimeout(() => renderNote(), 3000);
+                return;
+            }
             if (!publish(T.modeCmd, mode)) return;
             state.pendingMode = mode;
             renderMode(mode); // optimistic
