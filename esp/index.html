@@ -502,7 +502,7 @@
             <h2 class="section-header">Broker</h2>
             <form class="group" id="loginForm">
                 <label class="row field"><span>Username</span><input id="user" type="text" autocomplete="username"
-                        autocapitalize="off" spellcheck="false" value="roomnode" required /></label>
+                        autocapitalize="off" spellcheck="false" placeholder="Required" required /></label>
                 <label class="row field"><span>Password</span><input id="pass" type="password"
                         autocomplete="current-password" placeholder="Required" required /></label>
                 <label class="row field"><span>Remember on this device</span><input id="remember" type="checkbox"
@@ -534,6 +534,7 @@
         };
         const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000;
         const PASS_KEY = 'emqx_pass';
+        const USER_KEY = 'emqx_user';
 
         const $ = (id) => document.getElementById(id);
         const els = {
@@ -587,8 +588,13 @@
             els.connectBtn.textContent = 'Connecting…';
             setConn('connecting', 'Connecting…');
 
-            if (els.remember.checked) localStorage.setItem(PASS_KEY, password);
-            else localStorage.removeItem(PASS_KEY);
+            if (els.remember.checked) {
+                localStorage.setItem(USER_KEY, username);
+                localStorage.setItem(PASS_KEY, password);
+            } else {
+                localStorage.removeItem(USER_KEY);
+                localStorage.removeItem(PASS_KEY);
+            }
 
             const c = mqtt.connect(BROKER, {
                 username, password,
@@ -814,6 +820,8 @@
         $('disconnectBtn').addEventListener('click', () => disconnect());
         $('forgetBtn').addEventListener('click', () => {
             localStorage.removeItem(PASS_KEY);
+            localStorage.removeItem(USER_KEY);
+            els.user.value = '';
             els.pass.value = '';
             disconnect();
         });
@@ -821,8 +829,11 @@
         renderTarget(null);
         setConn('idle', 'Not connected');
 
+        // Nothing is prefilled in the page source; a saved login comes only from this device.
+        const savedUser = localStorage.getItem(USER_KEY);
+        if (savedUser) els.user.value = savedUser;
         const saved = localStorage.getItem(PASS_KEY);
-        if (saved) {
+        if (saved && savedUser) {
             els.pass.value = saved;
             window.addEventListener('load', connect);
         }
