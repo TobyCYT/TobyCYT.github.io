@@ -201,6 +201,13 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .tile-sub {
+            font-size: 13px;
+            color: var(--secondary);
+            margin-top: 4px;
+            min-height: 1.3em;
+        }
+
         .tile-value small {
             font-size: 24px;
             font-weight: 500;
@@ -602,10 +609,12 @@
                 <div class="tile">
                     <div class="tile-label">Temperature</div>
                     <div class="tile-value"><span id="temp">--</span><small>°C</small></div>
+                    <div class="tile-sub" id="feels"></div>
                 </div>
                 <div class="tile">
                     <div class="tile-label">Humidity</div>
                     <div class="tile-value"><span id="hum">--</span><small>%</small></div>
+                    <div class="tile-sub" id="dew"></div>
                 </div>
             </div>
             <p class="updated" id="updated">Waiting for readings…</p>
@@ -638,6 +647,8 @@
                             <button type="button" data-temp="26" aria-pressed="false">26°</button>
                         </div>
                     </div>
+                    <div class="row"><span>Ran today</span><span class="value" id="rtToday">—</span></div>
+                    <div class="row"><span>Ran yesterday</span><span class="value" id="rtYday">—</span></div>
                 </div>
                 <p class="footnote" id="acNote" role="status"></p>
                 <p class="footnote" id="irNote" hidden>Controlled by infrared, so this shows the last command sent, not
@@ -658,6 +669,9 @@
                     <div class="row"><span>Uptime</span><span class="value" id="dUptime">—</span></div>
                     <div class="row"><span>Chip temperature</span><span class="value" id="dChip">—</span></div>
                     <div class="row"><span>ESPHome</span><span class="value" id="dVersion">—</span></div>
+                    <div class="row"><span>Free memory</span><span class="value" id="dHeap">—</span></div>
+                    <div class="row"><span>Loop time</span><span class="value" id="dLoop">—</span></div>
+                    <div class="row"><span>Last restart</span><span class="value" id="dReset">—</span></div>
                 </div>
                 <p class="footnote">A dash means the room controller doesn’t publish that value yet.</p>
             </section>
@@ -728,6 +742,8 @@
             user: $('user'), pass: $('pass'), remember: $('remember'), loginError: $('loginError'), connectBtn: $('connectBtn'),
             dStatus: $('dStatus'), dHeard: $('dHeard'), dSsid: $('dSsid'), dRssi: $('dRssi'), dBars: $('dBars'), dIp: $('dIp'),
             dUptime: $('dUptime'), dChip: $('dChip'), dVersion: $('dVersion'),
+            dHeap: $('dHeap'), dLoop: $('dLoop'), dReset: $('dReset'),
+            feels: $('feels'), dew: $('dew'), rtToday: $('rtToday'), rtYday: $('rtYday'),
             sUp: $('sUp'), sPing: $('sPing'), sDown: $('sDown'), sUpload: $('sUpload'),
             topicsBox: $('topicsBox'), topicCount: $('topicCount'), topicList: $('topicList'),
         };
@@ -762,6 +778,19 @@
             if (h) return `${h}h ${m}m`;
             if (m) return `${m}m ${String(s).padStart(2, '0')}s`;
             return `${s}s`;
+        }
+        function hm(secs) {
+            const h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60);
+            return h ? `${h}h ${m}m` : `${m}m`;
+        }
+        // How sticky the air feels, from the dew point (°C)
+        function comfort(dp) {
+            if (dp < 13) return 'Dry';
+            if (dp < 16) return 'Comfortable';
+            if (dp < 18) return 'Slightly humid';
+            if (dp < 21) return 'Humid';
+            if (dp < 24) return 'Very humid';
+            return 'Oppressive';
         }
         function bytes(n) {
             if (n < 1024) return `${n} B`;
@@ -809,7 +838,10 @@
             state = freshState();
             for (const el of [els.temp, els.hum]) el.textContent = '--';
             for (const el of [els.dStatus, els.dHeard, els.dSsid, els.dRssi, els.dIp, els.dUptime, els.dChip, els.dVersion,
+                els.dHeap, els.dLoop, els.dReset, els.rtToday, els.rtYday,
                 els.sUp, els.sPing, els.sDown, els.sUpload]) el.textContent = '—';
+            els.feels.textContent = '';
+            els.dew.textContent = '';
             els.dBars.dataset.level = '0';
             els.updated.textContent = 'Waiting for readings…';
             renderMode(null);
@@ -942,6 +974,13 @@
             const m = topic.match(/^[^/]+\/(?:sensor|text_sensor)\/([^/]+)\/state$/);
             if (!m) return null;
             const id = m[1];
+            if (/feels_like|heat_index/.test(id)) return 'feels';
+            if (/dew_point/.test(id)) return 'dew';
+            if (/ac_runtime_today/.test(id)) return 'rtToday';
+            if (/ac_runtime_yesterday/.test(id)) return 'rtYday';
+            if (/heap_free|free_heap/.test(id)) return 'heap';
+            if (/loop_time/.test(id)) return 'loop';
+            if (/reset_reason/.test(id)) return 'reset';
             if (/wi_?fi.*signal|rssi/.test(id)) return 'rssi';
             if (/uptime/.test(id)) return 'uptime';
             if (/(chip|internal|cpu|esp).*temp/.test(id)) return 'chip';
@@ -983,15 +1022,15 @@
             state.topicsDirty = true;
 
             const key = classify(topic);
-            switch (key ? T[key] : topic) {
-                case T.temp:
-                case T.hum: {
-                    const n = Number(v);
-                    (topic === T.temp ? els.temp : els.hum).textContent = Number.isFinite(n) ? n.toFixed(topic === T.temp ? 1 : 0) : v;
+            const n = Number(v);
+            const num = Number.isFinite(n); // template sensors can publish "nan"
+            switch (key) {
+                case 'temp':
+                case 'hum':
+                    (key === 'temp' ? els.temp : els.hum).textContent = num ? n.toFixed(key === 'temp' ? 1 : 0) : v;
                     state.lastReading = Date.now();
                     break;
-                }
-                case T.modeState:
+                case 'modeState':
                     state.reportedMode = v.toLowerCase();
                     if (state.pendingMode && state.pendingMode === state.reportedMode) {
                         clearTimeout(state.modeTimer);
@@ -1000,42 +1039,43 @@
                     if (!state.pendingMode) renderMode(state.reportedMode);
                     renderNote();
                     break;
-                case T.targetState: {
-                    const n = Math.round(Number(v));
-                    if (!Number.isFinite(n)) return;
-                    state.reportedTarget = n;
-                    if (state.target === n) clearTimeout(state.targetAckTimer);
+                case 'targetState': {
+                    if (!num) return;
+                    const t = Math.round(n);
+                    state.reportedTarget = t;
+                    if (state.target === t) clearTimeout(state.targetAckTimer);
                     // Don't fight the user while they're tapping the stepper.
-                    if (Date.now() - state.lastTargetEdit > 2500) renderTarget(n);
+                    if (Date.now() - state.lastTargetEdit > 2500) renderTarget(t);
                     renderNote();
                     break;
                 }
-                case T.status:
+                case 'status':
                     state.deviceOnline = v.toLowerCase() === 'online';
                     els.dStatus.textContent = state.deviceOnline ? 'Online' : 'Offline';
                     renderNote();
                     break;
-                case T.rssi: {
-                    const n = Math.round(Number(v));
-                    if (!Number.isFinite(n)) return;
-                    const s = signal(n);
-                    els.dRssi.textContent = `${n} dBm · ${s.word}`;
+                case 'rssi': {
+                    if (!num) return;
+                    const dbm = Math.round(n);
+                    const s = signal(dbm);
+                    els.dRssi.textContent = `${dbm} dBm · ${s.word}`;
                     els.dBars.dataset.level = String(s.level);
                     break;
                 }
-                case T.ssid: els.dSsid.textContent = v || '—'; break;
-                case T.ip: els.dIp.textContent = v || '—'; break;
-                case T.version: els.dVersion.textContent = v.split(' ')[0] || '—'; break;
-                case T.chip: {
-                    const n = Number(v);
-                    els.dChip.textContent = Number.isFinite(n) ? `${n.toFixed(1)} °C` : v;
+                case 'ssid': els.dSsid.textContent = v || '—'; break;
+                case 'ip': els.dIp.textContent = v || '—'; break;
+                case 'version': els.dVersion.textContent = v.split(' ')[0] || '—'; break;
+                case 'chip': els.dChip.textContent = num ? `${n.toFixed(1)} °C` : '—'; break;
+                case 'uptime':
+                    if (num) { state.uptimeSecs = n; state.uptimeAt = Date.now(); }
                     break;
-                }
-                case T.uptime: {
-                    const n = Number(v);
-                    if (Number.isFinite(n)) { state.uptimeSecs = n; state.uptimeAt = Date.now(); }
-                    break;
-                }
+                case 'feels': els.feels.textContent = num ? `Feels like ${Math.round(n)}°` : ''; break;
+                case 'dew': els.dew.textContent = num ? `Dew point ${Math.round(n)}° · ${comfort(n)}` : ''; break;
+                case 'rtToday': els.rtToday.textContent = num ? hm(n) : '—'; break;
+                case 'rtYday': els.rtYday.textContent = num ? hm(n) : '—'; break;
+                case 'heap': els.dHeap.textContent = num ? bytes(Math.round(n)) : '—'; break;
+                case 'loop': els.dLoop.textContent = num ? `${Math.round(n)} ms` : '—'; break;
+                case 'reset': els.dReset.textContent = v || '—'; break;
             }
         }
 
