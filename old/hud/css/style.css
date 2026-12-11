@@ -1,0 +1,604 @@
+:root {
+    --bg-void: #05080a;
+    --hud-green: #38f294;
+    --hud-cyan: #00e5ff;
+    --hud-amber: #ffb800;
+    --hud-red: #ff3355;
+    --hud-border: rgba(56, 242, 148, 0.24);
+    --panel-bg: rgba(7, 13, 17, 0.88);
+    --text-main: #e6f4ed;
+    --text-muted: #7b9c8c;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* =========================================================
+   1. LOGIN / SATELLITE UPLINK BOOT OVERLAY (WITH CSS FAILSAFE)
+   ========================================================= */
+#boot-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: #030608;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    transition: opacity 0.4s ease;
+}
+
+#boot-overlay.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.login-terminal {
+    width: min(500px, 90vw);
+    border: 1px solid var(--hud-green);
+    background: rgba(6, 12, 15, 0.96);
+    padding: 28px;
+    box-shadow: 0 0 60px rgba(56, 242, 148, 0.14);
+}
+
+.term-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--hud-green);
+    letter-spacing: 0.18em;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hud-border);
+    margin-bottom: 18px;
+}
+
+.term-lines {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    min-height: 105px;
+    margin-bottom: 16px;
+}
+
+.term-lines div {
+    opacity: 0;
+    animation: termLineFade 0.35s ease forwards;
+}
+
+.term-lines div:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.term-lines div:nth-child(2) {
+    animation-delay: 0.35s;
+}
+
+.term-lines div:nth-child(3) {
+    animation-delay: 0.6s;
+}
+
+.term-lines div:nth-child(4) {
+    animation-delay: 0.85s;
+}
+
+@keyframes termLineFade {
+    from {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.term-progress {
+    height: 4px;
+    background: rgba(56, 242, 148, 0.12);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.term-progress-bar {
+    width: 0%;
+    height: 100%;
+    background: var(--hud-green);
+    box-shadow: 0 0 10px var(--hud-green);
+    animation: termBarFill 1.2s ease-out 0.15s forwards;
+}
+
+@keyframes termBarFill {
+    to {
+        width: 100%;
+    }
+}
+
+.btn-hud {
+    background: rgba(56, 242, 148, 0.1);
+    border: 1px solid var(--hud-green);
+    color: var(--hud-green);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    padding: 9px 14px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-hud:hover,
+.btn-hud.active {
+    background: var(--hud-green);
+    color: #030608;
+    font-weight: 700;
+}
+
+/* =========================================================
+   2. GPU-ACCELERATED TOPOGRAPHIC WORLD CANVAS
+   ========================================================= */
+#viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+}
+
+#viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+}
+
+#viewport.is-dragging {
+    cursor: grabbing;
+}
+
+#topo-world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3200px;
+    height: 2200px;
+    transform-origin: 0 0;
+    will-change: transform;
+    contain: layout paint;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+#topo-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    shape-rendering: geometricPrecision;
+}
+
+.contour-line {
+    fill: none;
+    stroke: rgba(56, 242, 148, 0.16);
+    stroke-width: 1.2;
+}
+
+.contour-major {
+    fill: none;
+    stroke: rgba(56, 242, 148, 0.42);
+    stroke-width: 1.6;
+    stroke-dasharray: 10 5;
+}
+
+.grid-hairline {
+    stroke: rgba(0, 229, 255, 0.05);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+}
+
+.tac-route {
+    fill: none;
+    stroke: rgba(255, 184, 0, 0.45);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 6;
+}
+
+/* Map Pin Markers on the Terrain */
+.map-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 5;
+}
+
+.pin-ring {
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--hud-amber);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 8, 10, 0.85);
+    box-shadow: 0 0 15px rgba(255, 184, 0, 0.35);
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.map-pin:hover .pin-ring,
+.map-pin.is-locked .pin-ring {
+    transform: scale(1.3);
+    border-color: var(--hud-green);
+    box-shadow: 0 0 22px rgba(56, 242, 148, 0.6);
+}
+
+.pin-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--hud-amber);
+    border-radius: 50%;
+}
+
+.map-pin.is-locked .pin-dot {
+    background: var(--hud-green);
+}
+
+.pin-tag {
+    position: absolute;
+    left: 38px;
+    top: 4px;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--hud-amber);
+    background: rgba(5, 8, 10, 0.92);
+    border: 1px solid rgba(255, 184, 0, 0.45);
+    padding: 3px 8px;
+    letter-spacing: 0.1em;
+}
+
+.map-pin.is-locked .pin-tag {
+    color: var(--hud-green);
+    border-color: var(--hud-green);
+}
+
+/* =========================================================
+   3. FIXED TACTICAL CAMERA OVERLAY & RETICLE
+   ========================================================= */
+.hud-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(2, 5, 7, 0.85) 100%);
+    contain: strict;
+}
+
+.hud-topbar {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px;
+    background: var(--panel-bg);
+    border: 1px solid var(--hud-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transform: translateZ(0);
+    z-index: 30;
+    font-family: var(--font-mono);
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sat-id {
+    font-size: 12px;
+    color: var(--hud-green);
+    letter-spacing: 0.14em;
+}
+
+.sector-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+#optical-reticle {
+    position: fixed;
+    top: 50%;
+    left: 28%;
+    width: 240px;
+    height: 240px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 22;
+}
+
+.ret-corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: var(--hud-green);
+    border-style: solid;
+    transition: border-color 0.2s;
+}
+
+#optical-reticle.free-roam .ret-corner {
+    border-color: var(--hud-amber);
+}
+
+.ret-corner.tl {
+    top: 0;
+    left: 0;
+    border-width: 2px 0 0 2px;
+}
+
+.ret-corner.tr {
+    top: 0;
+    right: 0;
+    border-width: 2px 2px 0 0;
+}
+
+.ret-corner.bl {
+    bottom: 0;
+    left: 0;
+    border-width: 0 0 2px 2px;
+}
+
+.ret-corner.br {
+    bottom: 0;
+    right: 0;
+    border-width: 0 2px 2px 0;
+}
+
+.ret-readout {
+    position: absolute;
+    bottom: -26px;
+    left: -20px;
+    right: -20px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--hud-green);
+    letter-spacing: 0.14em;
+    background: rgba(5, 8, 10, 0.85);
+    padding: 3px 6px;
+    border: 1px solid var(--hud-border);
+}
+
+#optical-reticle.free-roam .ret-readout {
+    color: var(--hud-amber);
+    border-color: rgba(255, 184, 0, 0.35);
+}
+
+/* =========================================================
+   4. PERSON OF INTEREST (POI) INTEL DOSSIER PANEL
+   ========================================================= */
+#dossier-panel {
+    position: fixed;
+    top: 82px;
+    right: 24px;
+    bottom: 64px;
+    width: min(500px, 92vw);
+    background: var(--panel-bg);
+    border: 1px solid var(--hud-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transform: translateZ(0);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -15px 0 45px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+}
+
+.dossier-topbar {
+    padding: 12px 18px;
+    background: rgba(56, 242, 148, 0.08);
+    border-bottom: 1px solid var(--hud-border);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--hud-green);
+    letter-spacing: 0.16em;
+    display: flex;
+    justify-content: space-between;
+}
+
+.dossier-body {
+    padding: 22px;
+    overflow-y: auto;
+    user-select: text;
+    flex: 1;
+}
+
+.poi-header {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 18px;
+}
+
+.poi-avatar {
+    width: 110px;
+    height: 125px;
+    border: 1px solid var(--hud-green);
+    background: rgba(56, 242, 148, 0.04);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.scan-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--hud-green);
+    box-shadow: 0 0 8px var(--hud-green);
+    animation: scanLoop 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes scanLoop {
+    0% {
+        top: 6%;
+    }
+
+    100% {
+        top: 92%;
+    }
+}
+
+.poi-meta-table {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    display: grid;
+    gap: 6px;
+    align-content: center;
+}
+
+.meta-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+    padding-bottom: 3px;
+}
+
+.meta-key {
+    color: var(--text-muted);
+}
+
+.meta-val {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.meta-val.highlight {
+    color: var(--hud-amber);
+}
+
+.intel-section-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--hud-cyan);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.intel-card {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--hud-green);
+    background: rgba(255, 255, 255, 0.02);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+
+.intel-card-code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--hud-amber);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+}
+
+.intel-card h3 {
+    font-size: 1rem;
+    color: #fff;
+    margin-bottom: 6px;
+}
+
+.intel-card p {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+/* =========================================================
+   5. BOTTOM TELEMETRY BAR & ZOOM CONTROLS
+   ========================================================= */
+.hud-bottombar {
+    position: fixed;
+    bottom: 14px;
+    left: 16px;
+    right: 16px;
+    height: 40px;
+    background: var(--panel-bg);
+    border: 1px solid var(--hud-border);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-mini {
+    background: rgba(56, 242, 148, 0.08);
+    border: 1px solid var(--hud-border);
+    color: var(--hud-green);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 3px 9px;
+    cursor: pointer;
+}
+
+.btn-mini:hover {
+    background: var(--hud-green);
+    color: #030608;
+}
+
+/* =========================================================
+   6. RESPONSIVE / MOBILE VIEWPORT
+   ========================================================= */
+@media (max-width: 900px) {
+    #optical-reticle {
+        left: 50%;
+        top: 26%;
+        width: 150px;
+        height: 150px;
+    }
+
+    #dossier-panel {
+        top: 44%;
+        left: 16px;
+        right: 16px;
+        width: auto;
+        bottom: 60px;
+    }
+
+    .hide-mobile {
+        display: none;
+    }
+}

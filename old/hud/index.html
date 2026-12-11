@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POI DOSSIER // CHENG YU TONG // KL SECTOR</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- 1. BOOT / LOGIN SCREEN -->
+    <div id="boot-overlay">
+        <div class="login-terminal">
+            <div class="term-header">
+                <span>KEYHOLE-SAT // RECON LINK v4.9</span>
+                <span id="term-auth">LINK_ESTABLISHED</span>
+            </div>
+            <div class="term-lines" id="term-lines">
+                <div>&gt; ESTABLISHING GEO-SYNC ORBITAL LINK [KL_VALLEY_AO]...</div>
+                <div>&gt; STREAMING NASA SRTM DIGITAL ELEVATION MODEL [KL BASIN]...</div>
+                <div>&gt; EXTRACTING TOPOGRAPHIC CONTOURS VIA MARCHING SQUARES...</div>
+                <div style="color:var(--hud-green);">&gt; TOPOGRAPHY CONFIRMED [17 STRATA // ZERO ROAD CLUTTER].</div>
+            </div>
+            <div class="term-progress">
+                <div class="term-progress-bar" id="term-bar"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; color:var(--text-muted);">LAT 02°44'N // LON 101°42'E // INGRESS</span>
+                <button class="btn-hud" id="btn-launch" onclick="window.__dismissBoot()">DROP INTO AO [ENTER]</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. TOP TACTICAL NAVIGATION BAR -->
+    <header class="hud-topbar">
+        <div class="sat-id">SAT_FEED // KLANG_VALLEY_AO // POI: CHENG YU TONG</div>
+        <div class="sector-buttons">
+            <button class="btn-hud active" data-node="0">01 // POI DOSSIER</button>
+            <button class="btn-hud" data-node="1">02 // RESEARCH INTEL</button>
+            <button class="btn-hud" data-node="2">03 // FIELD SYSTEMS</button>
+            <button class="btn-hud" data-node="3">04 // COMMS UPLINK</button>
+            <button class="btn-hud" id="btn-overview" style="border-color:var(--hud-amber); color:var(--hud-amber);">SAT
+                OVERVIEW [0.55x]</button>
+        </div>
+    </header>
+
+    <!-- 3. TOPOGRAPHIC SATELLITE MAP WORLD -->
+    <div id="viewport">
+        <div id="topo-world">
+            <svg id="topo-svg" viewBox="0 0 3200 2200">
+                <g id="grid-layer"></g>
+                <g id="contour-layer"></g>
+                <polyline class="tac-route" points="1350,1720 2100,1340 1860,620 1380,760 1350,1720" />
+            </svg>
+
+            <!-- Sector Pin 01: Ingress (Sepang / KLIA Sector) -->
+            <div class="map-pin is-locked" style="left:1350px; top:1720px;" data-node="0">
+                <div class="pin-ring">
+                    <div class="pin-dot"></div>
+                </div>
+                <div class="pin-tag">01 // POI: INGRESS // 02°44'N 101°42'E</div>
+            </div>
+
+            <!-- Sector Pin 02: Research Intel (KLCC Apex Sector) -->
+            <div class="map-pin" style="left:1860px; top:620px;" data-node="1">
+                <div class="pin-ring">
+                    <div class="pin-dot"></div>
+                </div>
+                <div class="pin-tag">02 // INTEL: APEX // 03°09'N 101°42'E</div>
+            </div>
+
+            <!-- Sector Pin 03: Field Systems (Cyberjaya Tech Corridor) -->
+            <div class="map-pin" style="left:2100px; top:1340px;" data-node="2">
+                <div class="pin-ring">
+                    <div class="pin-dot"></div>
+                </div>
+                <div class="pin-tag">03 // OPS: CORRIDOR // 02°55'N 101°39'E</div>
+            </div>
+
+            <!-- Sector Pin 04: Comms Uplink (Bukit Nanas Tower Array) -->
+            <div class="map-pin" style="left:1380px; top:760px;" data-node="3">
+                <div class="pin-ring">
+                    <div class="pin-dot"></div>
+                </div>
+                <div class="pin-tag">04 // UPLINK: ARRAY // 03°09'N 101°42'E</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. FIXED CAMERA RETICLE OVERLAY -->
+    <div class="hud-overlay"></div>
+    <div id="optical-reticle">
+        <div class="ret-corner tl"></div>
+        <div class="ret-corner tr"></div>
+        <div class="ret-corner bl"></div>
+        <div class="ret-corner br"></div>
+        <svg width="100%" height="100%" viewBox="0 0 240 240" style="opacity:0.45;">
+            <circle cx="120" cy="120" r="85" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"
+                style="color:var(--hud-green);" />
+            <line x1="120" y1="15" x2="120" y2="55" stroke="#38f294" stroke-width="1" />
+            <line x1="120" y1="185" x2="120" y2="225" stroke="#38f294" stroke-width="1" />
+            <line x1="15" y1="120" x2="55" y2="120" stroke="#38f294" stroke-width="1" />
+            <line x1="185" y1="120" x2="225" y2="120" stroke="#38f294" stroke-width="1" />
+        </svg>
+        <div class="ret-readout" id="reticle-readout">LOCKED // 02°44'N 101°42'E // ELEV 021M</div>
+    </div>
+
+    <!-- 5. RIGHT-HAND PERSON OF INTEREST (POI) BRIEFING PANEL -->
+    <aside id="dossier-panel">
+        <div class="dossier-topbar">
+            <span id="dossier-sector-code">FILE // POI-01-OPERATOR</span>
+            <span id="dossier-lock-badge">LOCK: ACTIVE</span>
+        </div>
+
+        <div class="dossier-body" id="dossier-content"></div>
+    </aside>
+
+    <!-- 6. BOTTOM TELEMETRY BAR & ZOOM CONTROLS -->
+    <footer class="hud-bottombar">
+        <div>CAM_POS: <span id="tel-coords" style="color:var(--hud-green);">02°44'N 101°42'E</span></div>
+        <div class="zoom-controls">
+            <span>OPTICAL_ZOOM: <strong id="tel-zoom" style="color:var(--hud-amber);">1.45x</strong></span>
+            <button class="btn-mini" id="btn-zoom-out" title="Zoom Out">−</button>
+            <button class="btn-mini" id="btn-zoom-in" title="Zoom In">+</button>
+            <button class="btn-mini" id="btn-recenter" title="Re-lock Active Pin">RE-LOCK</button>
+        </div>
+        <div class="hide-mobile">DRAG MAP TO ROAM // SCROLL WHEEL TO ZOOM</div>
+    </footer>
+
+    <!-- 7. SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+    <script src="js/waypoints.js"></script>
+    <script src="js/map-generator.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
