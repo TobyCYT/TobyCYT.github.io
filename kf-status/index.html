@@ -106,22 +106,22 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:14px}
 <script>
 {
 const S = {
-  updated: "Wed 16 Dec, 20:25",
+  updated: "Wed 16 Dec, 23:50",
   figs: [["~13,800 / 28,450","videos processed"],["965,132","extra frames so far"],["273,217","frames embedded"],["~720,000","frames captioned"]],
   stages: [
     {n:"Extraction script", p:100, s:"done", d:"Tested on the two target videos and a .mov file: t21-4 shot gets 17 frames, the bridesmaid walk 6, the slideshow shot one per photo."},
     {n:"Transfer to origami", p:5, s:"run", d:"Restarted 20:05 into new job 443987 (analog): 7,536 videos, 1.56 TB, 6 streams at ~112 MB/s. About 3.9 h."},
-    {n:"Extraction (Thinkpad share)", p:62, s:"run", d:"18,985 videos after moving 2,825 small ones to origami; about 37 videos/min. Ending around 23:25."},
+    {n:"Extraction (Thinkpad share)", p:100, s:"done", d:"Finished 23:25: 18,985 videos, 432,833 extra frames in this run."},
     {n:"Extraction (origami share)", p:20, s:"run", d:"1,929 videos kept from the lost job; the rest redone on job 443987 with GPU decoding. Ending around 00:05."},
     {n:"Embedding (SigLIP2-Giant)", p:14, s:"run", d:"8 shards (7 V100 on spirit + 1 P100), ~300 frames/s. Restarted twice after quota failures; nothing already embedded was lost."},
     {n:"Captioning (Qwen, 8 shards)", p:75, s:"run", d:"3 H100 + 4 Blackwell + shard 7 split over L40/A40/A40. All outputs 299–300/300 valid."},
     {n:"Index + backend", p:40, s:"run", d:"Search code live. Final swaps run automatically: full image index after embedding finishes, captions after captioning finishes or at 07:00 at the latest."}
   ],
   time: [
-    ["~23:25","Thinkpad share finished"],
-    ["~00:05","Origami share finished: all extra frames extracted"],
+    ["23:25","Thinkpad share finished (done)"],
+    ["~00:40","Origami share finished: all extra frames extracted"],
     ["~01:30","All frames embedded; second image index built and live"],
-    ["~02:30","Captioning finished"],
+    ["~02:45","Captioning finished"],
     ["~03:00","Captions added to the text search; final checks before 9:00"],
     ["09:00","Deadline"]
   ],
@@ -131,6 +131,8 @@ const S = {
     "Overnight: Claude checks every ~30 minutes and fixes problems."
   ],
   log: [
+    ["23:50","Second quota incident at 23:20: Thinkpad's end-of-run sync re-sent frames the clean-up had already deleted. Cleaned up in 6 min, embedding restarted, and both full-sync paths removed. Everything healthy again; 1.47M frames captioned."],
+    ["21:00","Embedding shard 7 moved off a slow single P100 to 4 P100s; a preempted caption job resubmitted with auto-requeue."],
     ["20:25","Recovery: everything back in origami home (scratch quota turned out to be ~5 GB). New clean-up job keeps origami storage bounded. Embedding at 8 shards."],
     ["20:05","Origami job 443520 was lost at 19:45: home quota filled, the extractors crashed on a log write, and the end-of-job script then ended the job (wiping its /tmp). 1,929 videos survived; the other 7,536 are being redone on new job 443987. Also: rebalanced 2,825 videos from Thinkpad to origami."],
     ["19:40","Fixed a race: 14 loops rebuilt the frame list through one shared temp file. Each now writes its own; the current list checked clean (909,729 lines)."],
