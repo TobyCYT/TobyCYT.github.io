@@ -1,1 +1,1 @@
-{"t": "Thu 17 Dec, 00:35", "tp_v": 18985, "tp_f": 1780830, "pushed": 9794, "or_v": 1929, "or_f": 0, "emb": 2087101, "cap": 1670386, "man": 518442, "queue": " 3 kfxcap7:RUNNING; 4 kfx_cap_bw:RUNNING; 3 kfx_cap_h100:RUNNING; 4 kfx_emb7:RUNNING; 7 kfx_emb:RUNNING;", "tp_total": 18985, "or_total": 9465}
+{"t": "Thu 17 Dec, 00:47", "tp_v": 18985, "tp_f": 1852629, "pushed": 9794, "or_v": 1929, "or_f": 0, "emb": 2094490, "cap": 1714258, "man": 439523, "queue": " 3 kfxcap7:RUNNING; 4 kfx_cap_bw:RUNNING; 3 kfx_cap_h100:RUNNING;", "tp_total": 18985, "or_total": 9465}
