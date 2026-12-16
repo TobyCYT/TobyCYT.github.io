@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="refresh" content="300">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keyframe rebuild status</title>
@@ -106,27 +105,28 @@ footer{padding:20px 0 40px;color:var(--mute);font-size:14px}
 <script>
 {
 const S = {
-  updated: "Thu 17 Dec, 01:15",
+  updated: "Thu 17 Dec, 02:50",
   figs: [["~13,800 / 28,450","videos processed"],["965,132","extra frames so far"],["273,217","frames embedded"],["~720,000","frames captioned"]],
   stages: [
-    {n:"Extraction (both shares)", p:100, s:"done", d:"Finished 00:31: 28,450 videos, 2,097,497 extra frames (all synced to Thinkpad for serving)."},
+    {n:"Extraction (both shares)", p:100, s:"done", d:"Finished 00:31: 28,450 videos, 2,094,490 extra frames indexed (all on Thinkpad for serving)."},
     {n:"Embedding (SigLIP2-Giant)", p:100, s:"done", d:"All 2,094,490 frames embedded (00:45)."},
-    {n:"Image index + backend", p:100, s:"done", d:"Full extra-frame index live since 00:53. Textual2020-16 target now ranks #4/#2/#2 for its three hints (was unsolvable); Textual2020-3 #13/#4/#6; t21-4 #89 on hint 3."},
-    {n:"Captioning (Qwen, 8 shards)", p:85, s:"run", d:"About 1.75M of ~2.1M frames captioned; the rest by ~02:45. Captions are already in the text search for 1.74M frames (00:56)."},
-    {n:"Final caption refresh", p:0, s:"wait", d:"Runs automatically when the last caption job ends (or 07:00 at the latest): rebuild the caption text table with all captions and restart the backend."}
+    {n:"Image index + backend", p:100, s:"done", d:"Full extra-frame index live since 00:53."},
+    {n:"Captioning (Qwen, 8 shards)", p:100, s:"done", d:"All 2,094,490 frames captioned (02:40), 299-300/300 valid per chunk."},
+    {n:"Caption text search", p:100, s:"done", d:"Rebuilt with all captions (672,670 shots) and live since 02:43."}
   ],
   time: [
-    ["00:31","All extra frames extracted (done)"],
-    ["00:53","Full image index live (done)"],
-    ["~02:45","Captioning finished"],
-    ["~02:55","Caption text table refreshed with all captions; final checks"],
+    ["00:31","All extra frames extracted"],
+    ["00:53","Full image index live"],
+    ["02:40","Captioning finished"],
+    ["02:43","Caption text search refreshed; backend healthy. All done."],
     ["09:00","Deadline"]
   ],
   risks: [
-    "Only the caption tail is left; the image side is complete and live.",
-    "Overnight: Claude checks every ~30 minutes and fixes problems."
+    "Done. Problem tasks (target segment rank per hint): Textual2020-16 #4/#2/#2 (was unsolvable), Textual2020-3 #13/#7/#6, t21-4 not found/#1730/#95.",
+    "Leftovers to remove later: the Settings link + this page on the website, the kf-status folder on GitHub, temporary data on origami."
   ],
   log: [
+    ["02:50","All done: 2,094,490 extra frames extracted, embedded, captioned and live in both image and text search. Every indexed frame verified present on Thinkpad."],
     ["01:15","Extraction, embedding and the full image index are done and live. Problem tasks: Textual2020-16 now ranks #4/#2/#2, Textual2020-3 #13/#4/#6, t21-4 #89 (hint 3). The first caption refresh fired early (a log-word check), so a second one is queued for when captioning ends."],
     ["23:50","Second quota incident at 23:20: Thinkpad's end-of-run sync re-sent frames the clean-up had already deleted. Cleaned up in 6 min, embedding restarted, and both full-sync paths removed. Everything healthy again; 1.47M frames captioned."],
     ["21:00","Embedding shard 7 moved off a slow single P100 to 4 P100s; a preempted caption job resubmitted with auto-requeue."],
