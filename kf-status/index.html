@@ -179,7 +179,7 @@ async function live() {
     document.getElementById("updated").textContent = "Live numbers " + d.t + " (refreshes every minute)";
   } catch (e) {}
 }
-if (location.protocol.startsWith("http")) { live(); setInterval(live, 30000); }
+// run finished: live updates off (the stage list changed, so live() would overwrite the wrong rows)
 }
 </script>
 </body>
