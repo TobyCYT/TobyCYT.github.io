@@ -379,6 +379,12 @@
             font-weight: 500;
         }
 
+        .num-value {
+            font-size: 20px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
         .row-label {
             font-size: 15px;
             color: var(--secondary);
@@ -689,6 +695,45 @@
                     the selected mode to send it again.</p>
             </section>
 
+            <section class="controls" id="humControls" aria-disabled="false">
+                <h2 class="section-header">Humidity Mode</h2>
+                <div class="group">
+                    <label class="row"><span>Hold humidity</span><input id="humOn" type="checkbox" class="switch"
+                            role="switch" /></label>
+                    <div class="row">
+                        <div>
+                            <div class="row-label">Target humidity</div>
+                            <div class="target" aria-live="polite"><span id="num_target_humidity">--</span><small>%</small></div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" data-num="target_humidity" data-step="-1" aria-label="Lower target humidity">−</button>
+                            <button type="button" data-num="target_humidity" data-step="1" aria-label="Raise target humidity">+</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <div class="row-label">Cool to, while drying</div>
+                            <div class="num-value"><span id="num_dry_cooling_temp">--</span>°C</div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" data-num="dry_cooling_temp" data-step="-1" aria-label="Lower drying temperature">−</button>
+                            <button type="button" data-num="dry_cooling_temp" data-step="1" aria-label="Raise drying temperature">+</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div>
+                            <div class="row-label">Always cool above</div>
+                            <div class="num-value"><span id="num_max_room_temp">--</span>°C</div>
+                        </div>
+                        <div class="stepper">
+                            <button type="button" data-num="max_room_temp" data-step="-1" aria-label="Lower maximum room temperature">−</button>
+                            <button type="button" data-num="max_room_temp" data-step="1" aria-label="Raise maximum room temperature">+</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="footnote" id="humNote" role="status"></p>
+            </section>
+
             <section>
                 <h2 class="section-header">Room Controller</h2>
                 <div class="group">
@@ -768,6 +813,14 @@
             chip: `${PREFIX}/sensor/chip_temperature/state`,
             version: `${PREFIX}/text_sensor/esphome_version/state`,
             pingBase: `${PREFIX}/web/ping/`, // our own latency probe; the ESP ignores it
+            humMode: `${PREFIX}/switch/humidity_mode/state`,
+            humModeCmd: `${PREFIX}/switch/humidity_mode/command`,
+        };
+        // Humidity mode settings: ESPHome template numbers, hub1/number/<id>/state|command
+        const NUMS = {
+            target_humidity: { min: 45, max: 75 },
+            dry_cooling_temp: { min: 22, max: 28 },
+            max_room_temp: { min: 24, max: 30 },
         };
         const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000, PING_EVERY = 10000;
         const PASS_KEY = 'emqx_pass';
@@ -802,6 +855,7 @@
                 wifiPending: null, wifiSawOffline: false, wifiTimer: null,
                 connectedAt: 0, bytesIn: 0, bytesOut: 0, msgsIn: 0, msgsOut: 0, latency: null, pingTimer: null,
                 topics: new Map(), topicsDirty: false,
+                humOn: null, humPending: null, humTimer: null, nums: {}, numEdit: {}, numTimers: {},
             };
         }
         state = freshState();
@@ -866,7 +920,7 @@
         function setConn(kind, text) {
             els.conn.dataset.state = kind;
             els.connText.textContent = text;
-            els.controls.setAttribute('aria-disabled', String(kind !== 'connected'));
+            document.querySelectorAll('.controls').forEach((s) => s.setAttribute('aria-disabled', String(kind !== 'connected')));
         }
 
         function showLoginError(msg) {
@@ -877,8 +931,11 @@
         // Clear every value so nothing from the last session stays on screen.
         function wipe() {
             clearTimeout(state.modeTimer); clearTimeout(state.targetTimer); clearTimeout(state.targetAckTimer);
-            clearInterval(state.pingTimer); clearTimeout(state.wifiTimer);
+            clearInterval(state.pingTimer); clearTimeout(state.wifiTimer); clearTimeout(state.humTimer);
+            Object.values(state.numTimers).forEach(clearTimeout);
             state = freshState();
+            for (const id in NUMS) renderNum(id, null);
+            renderHum();
             for (const el of [els.temp, els.hum]) el.textContent = '--';
             for (const el of [els.dStatus, els.dHeard, els.dSsid, els.dRssi, els.dIp, els.dUptime, els.dChip, els.dVersion,
                 els.dHeap, els.dLoop, els.dReset, els.rtToday, els.rtYday,
@@ -1016,6 +1073,9 @@
             for (const k of ['temp', 'hum', 'modeState', 'targetState', 'status', 'rssi', 'ssid', 'ip', 'uptime', 'chip', 'version']) {
                 if (topic === T[k]) return k;
             }
+            if (topic === T.humMode) return 'humMode';
+            const nm = topic.match(/^[^/]+\/number\/([^/]+)\/state$/);
+            if (nm && NUMS[nm[1]]) return 'num:' + nm[1];
             const sel = topic.match(/^[^/]+\/select\/([^/]+)\/state$/);
             if (sel && /wi_?-?fi_?network/.test(sel[1])) return 'wifiPick';
             // Text values may arrive under sensor/ or text_sensor/ depending on the ESPHome version.
@@ -1073,7 +1133,25 @@
             const key = classify(topic);
             const n = Number(v);
             const num = Number.isFinite(n); // template sensors can publish "nan"
+            if (key && key.startsWith('num:')) {
+                const id = key.slice(4);
+                if (!num) return;
+                state.nums[id] = Math.round(n);
+                // Don't fight the user while they're tapping the stepper.
+                if (Date.now() - (state.numEdit[id] || 0) > 2500) renderNum(id, state.nums[id]);
+                renderHum();
+                return;
+            }
             switch (key) {
+                case 'humMode': {
+                    const on = v.toUpperCase() === 'ON';
+                    // Switched off by the controller (not by us): someone changed the AC by hand.
+                    const overridden = state.humOn === true && !on && state.humPending === null;
+                    state.humOn = on;
+                    if (state.humPending === on) { clearTimeout(state.humTimer); state.humPending = null; }
+                    renderHum(overridden ? 'Humidity mode turned off because the air conditioner was changed by hand.' : '');
+                    break;
+                }
                 case 'temp':
                 case 'hum':
                     (key === 'temp' ? els.temp : els.hum).textContent = num ? n.toFixed(key === 'temp' ? 1 : 0) : v;
@@ -1253,6 +1331,71 @@
         els.presets.addEventListener('click', (e) => {
             const b = e.target.closest('[data-temp]');
             if (b) setTarget(Number(b.dataset.temp));
+        });
+
+        // ---------- Humidity mode ----------
+        const humOn = $('humOn'), humNote = $('humNote');
+
+        function renderNum(id, v) {
+            $('num_' + id).textContent = v ?? '--';
+            document.querySelectorAll(`[data-num="${id}"]`).forEach((b) => {
+                const step = Number(b.dataset.step);
+                b.disabled = v === null || (step < 0 ? v <= NUMS[id].min : v >= NUMS[id].max);
+            });
+        }
+
+        function renderHum(msg = '', cls = '') {
+            const on = state.humPending ?? state.humOn;
+            humOn.checked = !!on;
+            humOn.disabled = state.humOn === null;
+            if (msg) { humNote.textContent = msg; humNote.className = 'footnote ' + cls; return; }
+            const t = state.nums.target_humidity, d = state.nums.dry_cooling_temp, mx = state.nums.max_room_temp;
+            if (state.humOn === null) {
+                humNote.textContent = 'Waiting for the room controller…';
+            } else if (!on) {
+                humNote.textContent = 'Off. The air conditioner only does what you tell it.';
+            } else if (t != null && d != null && mx != null) {
+                humNote.textContent = `Keeping humidity near ${t}%: cools to ${d}°C on a low fan above ${t + 3}%, ` +
+                    `switches off below ${t - 3}%, and always cools above ${mx}°C. It waits at least 10 minutes between ` +
+                    `switching on and off. Using Off or Cool above hands control back to you.`;
+            } else {
+                humNote.textContent = 'On.';
+            }
+            humNote.className = 'footnote';
+        }
+
+        humOn.addEventListener('change', () => {
+            const want = humOn.checked;
+            if (!publish(T.humModeCmd, want ? 'ON' : 'OFF')) { renderHum(); return; }
+            state.humPending = want;
+            renderHum(want ? 'Turning on humidity mode…' : 'Turning off humidity mode…');
+            clearTimeout(state.humTimer);
+            state.humTimer = setTimeout(() => {
+                state.humPending = null;
+                renderHum('No response from the room controller. Check that it’s powered on and online.', 'warn');
+            }, ACK_TIMEOUT);
+        });
+
+        $('humControls').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-num]');
+            if (!b) return;
+            const id = b.dataset.num;
+            const cur = Number($('num_' + id).textContent);
+            if (!Number.isFinite(cur)) return;
+            const v = Math.max(NUMS[id].min, Math.min(NUMS[id].max, cur + Number(b.dataset.step)));
+            state.numEdit[id] = Date.now();
+            renderNum(id, v);
+            // Send once the user stops tapping.
+            clearTimeout(state.numTimers[id]);
+            state.numTimers[id] = setTimeout(() => {
+                if (!publish(`${PREFIX}/number/${id}/command`, v)) return;
+                state.numTimers[id] = setTimeout(() => {
+                    if (state.nums[id] !== v) {
+                        renderNum(id, state.nums[id] ?? null);
+                        renderHum('The room controller didn’t confirm the change.', 'warn');
+                    }
+                }, ACK_TIMEOUT);
+            }, 500);
         });
 
         // ---------- Wi-Fi switching ----------
