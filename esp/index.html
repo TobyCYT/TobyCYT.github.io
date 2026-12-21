@@ -379,12 +379,6 @@
             font-weight: 500;
         }
 
-        .num-value {
-            font-size: 20px;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-        }
-
         .row-label {
             font-size: 15px;
             color: var(--secondary);
@@ -710,26 +704,6 @@
                             <button type="button" data-num="target_humidity" data-step="1" aria-label="Raise target humidity">+</button>
                         </div>
                     </div>
-                    <div class="row">
-                        <div>
-                            <div class="row-label">Cool to, while drying</div>
-                            <div class="num-value"><span id="num_dry_cooling_temp">--</span>°C</div>
-                        </div>
-                        <div class="stepper">
-                            <button type="button" data-num="dry_cooling_temp" data-step="-1" aria-label="Lower drying temperature">−</button>
-                            <button type="button" data-num="dry_cooling_temp" data-step="1" aria-label="Raise drying temperature">+</button>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div>
-                            <div class="row-label">Always cool above</div>
-                            <div class="num-value"><span id="num_max_room_temp">--</span>°C</div>
-                        </div>
-                        <div class="stepper">
-                            <button type="button" data-num="max_room_temp" data-step="-1" aria-label="Lower maximum room temperature">−</button>
-                            <button type="button" data-num="max_room_temp" data-step="1" aria-label="Raise maximum room temperature">+</button>
-                        </div>
-                    </div>
                 </div>
                 <p class="footnote" id="humNote" role="status"></p>
             </section>
@@ -816,12 +790,13 @@
             humMode: `${PREFIX}/switch/humidity_mode/state`,
             humModeCmd: `${PREFIX}/switch/humidity_mode/command`,
         };
-        // Humidity mode settings: ESPHome template numbers, hub1/number/<id>/state|command
+        // Humidity mode settings: ESPHome template numbers, hub1/number/<id>/state|command.
+        // Only the target is on MQTT (the broker allows 10 subscriptions per client); the
+        // drying and maximum temperatures are fixed in the room controller's config.
         const NUMS = {
             target_humidity: { min: 45, max: 75 },
-            dry_cooling_temp: { min: 22, max: 28 },
-            max_room_temp: { min: 24, max: 30 },
         };
+        const DRY_TEMP = 25, MAX_TEMP = 27;
         const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000, PING_EVERY = 10000;
         const PASS_KEY = 'emqx_pass';
         const USER_KEY = 'emqx_user';
@@ -1349,7 +1324,7 @@
             humOn.checked = !!on;
             humOn.disabled = state.humOn === null;
             if (msg) { humNote.textContent = msg; humNote.className = 'footnote ' + cls; return; }
-            const t = state.nums.target_humidity, d = state.nums.dry_cooling_temp, mx = state.nums.max_room_temp;
+            const t = state.nums.target_humidity, d = DRY_TEMP, mx = MAX_TEMP;
             if (state.humOn === null) {
                 humNote.textContent = 'Waiting for the room controller…';
             } else if (!on) {
