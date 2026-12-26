@@ -514,6 +514,11 @@
             color: var(--blue);
         }
 
+        .btn-plain:disabled {
+            color: var(--tertiary);
+            cursor: default;
+        }
+
         .btn-plain.destructive {
             color: var(--red);
         }
@@ -549,6 +554,97 @@
 
         .pick[aria-checked="true"] .check {
             visibility: visible;
+        }
+
+        /* AC usage history */
+        .usage {
+            padding: 14px 16px 12px;
+        }
+
+        .usage-total {
+            font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .usage-sub {
+            font-size: 13px;
+            color: var(--secondary);
+            min-height: 1.3em;
+        }
+
+        .plot {
+            position: relative;
+            height: 140px;
+            margin: 16px 34px 0 0;
+            border-bottom: 1px solid var(--separator);
+        }
+
+        .plot .grid {
+            position: absolute;
+            left: 0;
+            right: 0;
+            border-top: 0.5px solid var(--separator);
+        }
+
+        .plot .grid span {
+            position: absolute;
+            left: calc(100% + 6px);
+            top: -8px;
+            font-size: 11px;
+            color: var(--secondary);
+            white-space: nowrap;
+        }
+
+        .bars-row {
+            position: absolute;
+            inset: 0;
+            display: flex;
+        }
+
+        .bars-row button {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0 1px;
+        }
+
+        .bars-row i {
+            display: block;
+            width: 100%;
+            max-width: 24px;
+            border-radius: 4px 4px 0 0;
+            background: var(--blue);
+        }
+
+        .bars-row.picked button:not([aria-pressed="true"]):not(:hover) i {
+            opacity: 0.4;
+        }
+
+        .axis {
+            display: flex;
+            margin-right: 34px;
+            padding-top: 4px;
+            font-size: 11px;
+            color: var(--secondary);
+        }
+
+        .axis span {
+            flex: 1;
+            width: 0;
+            display: flex;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        #usageList {
+            max-height: 360px;
+            overflow-y: auto;
         }
 
         /* All-topics explorer */
@@ -710,6 +806,33 @@
             </section>
 
             <section>
+                <h2 class="section-header">AC Usage</h2>
+                <div class="group">
+                    <div class="row">
+                        <div class="presets" id="usageRange" role="group" aria-label="Period">
+                            <button type="button" data-range="week" aria-pressed="true">7 days</button>
+                            <button type="button" data-range="month" aria-pressed="false">30 days</button>
+                            <button type="button" data-range="year" aria-pressed="false">12 months</button>
+                        </div>
+                    </div>
+                    <div class="usage">
+                        <div class="usage-total" id="usageTotal">—</div>
+                        <div class="usage-sub" id="usageSub"></div>
+                        <div class="plot">
+                            <div class="grid" style="top:0"><span id="axisTop"></span></div>
+                            <div class="grid" style="top:50%"><span id="axisMid"></span></div>
+                            <div class="bars-row" id="usageBars"></div>
+                        </div>
+                        <div class="axis" id="usageAxis" aria-hidden="true"></div>
+                    </div>
+                    <div id="usageList"></div>
+                    <div class="row" style="padding:0"><button class="btn-plain" id="usageCsv" type="button">Download
+                            All as CSV</button></div>
+                </div>
+                <p class="footnote" id="usageNote"></p>
+            </section>
+
+            <section>
                 <h2 class="section-header">Room Controller</h2>
                 <div class="group">
                     <div class="row"><span>Status</span><span class="value" id="dStatus">—</span></div>
@@ -799,6 +922,8 @@
         };
         const DRY_TEMP = 25, MAX_TEMP = 27;
         const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000, PING_EVERY = 10000;
+        const HISTORY = `${PREFIX}/history/ac/`; // + YYYY-MM-DD, one retained message per day
+        const TZ_MS = 8 * 3600 * 1000;           // Singapore, no daylight saving
         const PASS_KEY = 'emqx_pass';
         const USER_KEY = 'emqx_user';
 
@@ -831,6 +956,7 @@
                 wifiPending: null, wifiSawOffline: false, wifiTimer: null,
                 connectedAt: 0, bytesIn: 0, bytesOut: 0, msgsIn: 0, msgsOut: 0, latency: null, pingTimer: null,
                 topics: new Map(), topicsDirty: false,
+                days: new Map(), usageDirty: true, usagePick: null,
                 humOn: null, humPending: null, humTimer: null, nums: {}, numEdit: {}, numTimers: {},
             };
         }
@@ -852,9 +978,10 @@
             if (m) return `${m}m ${String(s).padStart(2, '0')}s`;
             return `${s}s`;
         }
-        function hm(secs) {
-            const h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60);
-            return h ? `${h}h ${m}m` : `${m}m`;
+        function hms(secs) {
+            secs = Math.max(0, Math.round(secs));
+            const h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60;
+            return (h ? `${h}h ` : '') + (h || m ? `${m}m ` : '') + `${s}s`;
         }
         // How sticky the air feels, from the dew point (°C)
         function comfort(dp) {
@@ -930,6 +1057,7 @@
             els.topicList.replaceChildren();
             els.topicCount.textContent = '0';
             els.topicsBox.open = false;
+            renderUsage();
         }
 
         // ---------- connection ----------
@@ -1102,6 +1230,7 @@
                 return;
             }
             if (topic.endsWith('/command')) return; // other people's commands
+            if (topic.startsWith(HISTORY)) { addDay(topic.slice(HISTORY.length), v); return; }
             state.lastHeard = Date.now();
             state.topics.set(topic, v);
             state.topicsDirty = true;
@@ -1189,8 +1318,8 @@
                     break;
                 case 'feels': els.feels.textContent = num ? `Feels like ${Math.round(n)}°` : ''; break;
                 case 'dew': els.dew.textContent = num ? `Dew point ${Math.round(n)}° · ${comfort(n)}` : ''; break;
-                case 'rtToday': els.rtToday.textContent = num ? hm(n) : '—'; break;
-                case 'rtYday': els.rtYday.textContent = num ? hm(n) : '—'; break;
+                case 'rtToday': els.rtToday.textContent = num ? hms(n) : '—'; break;
+                case 'rtYday': els.rtYday.textContent = num ? hms(n) : '—'; break;
                 case 'heap': els.dHeap.textContent = num ? bytes(Math.round(n)) : '—'; break;
                 case 'loop': els.dLoop.textContent = num ? `${Math.round(n)} ms` : '—'; break;
                 case 'reset': els.dReset.textContent = v || '—'; break;
@@ -1211,7 +1340,192 @@
             els.sDown.textContent = `${bytes(state.bytesIn)} · ${msgs(state.msgsIn)}`;
             els.sUpload.textContent = `${bytes(state.bytesOut)} · ${msgs(state.msgsOut)}`;
             renderTopics();
+            // Redraw on new data, and every second while a session is running.
+            if (state.usageDirty || isRunning(state.days.get(today()))) renderUsage();
         }
+
+        // ---------- AC usage history ----------
+        // One retained message per day from the room controller: {"s":[[start,end],...]},
+        // unix seconds, end 0 while running. Days and times are Singapore time (UTC+8).
+        const usage = {
+            range: 'week', total: $('usageTotal'), sub: $('usageSub'), bars: $('usageBars'), axis: $('usageAxis'),
+            top: $('axisTop'), mid: $('axisMid'), list: $('usageList'), note: $('usageNote'), csv: $('usageCsv'), hover: null,
+        };
+        const dayStart = (key) => Date.parse(key + 'T00:00:00+08:00') / 1000;
+        const today = () => new Date(Date.now() + TZ_MS).toISOString().slice(0, 10);
+        const addDays = (key, n) => new Date(Date.parse(key) + n * 86400000).toISOString().slice(0, 10);
+        const clock = (t) => new Date(t * 1000 + TZ_MS).toISOString().slice(11, 19);
+        const fmtKey = (key, opts) => new Date(Date.parse(key)).toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
+        const isRunning = (sessions) => !!sessions && sessions.some((x) => x[1] === 0);
+
+        function addDay(key, v) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Number.isFinite(dayStart(key))) return;
+            let list;
+            try { list = JSON.parse(v).s; } catch { return; }
+            if (!Array.isArray(list)) return;
+            state.days.set(key, list.filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isInteger)
+                && x[0] > 0 && (x[1] === 0 || x[1] >= x[0])));
+            state.usageDirty = true;
+        }
+
+        // Where a session ends for counting: now if it's still running, never past midnight.
+        const endOf = (key, x) => x[1] || Math.max(x[0], Math.min(Math.floor(Date.now() / 1000), dayStart(key) + 86400));
+        // Seconds used that day, or null if there's no record.
+        function dayTotal(key) {
+            const list = state.days.get(key);
+            return list ? list.reduce((sum, x) => sum + endOf(key, x) - x[0], 0) : null;
+        }
+
+        // The bars for the chosen period: days, or months made of days.
+        function usageBuckets() {
+            const now = today();
+            if (usage.range !== 'year') {
+                const n = usage.range === 'week' ? 7 : 30;
+                return Array.from({ length: n }, (_, i) => {
+                    const key = addDays(now, i - n + 1);
+                    return {
+                        key, days: [key], label: fmtKey(key, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+                        tick: n === 7 ? fmtKey(key, { weekday: 'short' }) : (n - 1 - i) % 7 === 0 ? fmtKey(key, { day: 'numeric', month: 'short' }) : '',
+                    };
+                });
+            }
+            const [y, m] = now.split('-').map(Number);
+            const keys = [...state.days.keys()].sort();
+            return Array.from({ length: 12 }, (_, i) => {
+                const key = new Date(Date.UTC(y, m - 12 + i, 1)).toISOString().slice(0, 7);
+                return {
+                    key, days: keys.filter((k) => k.startsWith(key)), label: fmtKey(key + '-01', { month: 'long', year: 'numeric' }),
+                    tick: fmtKey(key + '-01', { month: 'narrow' }),
+                };
+            });
+        }
+
+        function usageRow(label, value) {
+            const row = document.createElement('div');
+            row.className = 'row';
+            const a = document.createElement('span'), b = document.createElement('span');
+            a.className = 'num';
+            a.textContent = label;
+            b.className = 'value';
+            b.textContent = value;
+            row.append(a, b);
+            return row;
+        }
+
+        const SCALE = [600, 1800, 3600, 7200, 14400, 21600, 28800, 43200, 57600, 86400,
+            172800, 360000, 720000, 1440000, 2880000];
+        const axisLabel = (s) => s < 3600 ? `${s / 60}m` : `${s / 3600}h`;
+
+        function renderUsage() {
+            state.usageDirty = false;
+            const buckets = usageBuckets();
+            for (const b of buckets) {
+                const known = b.days.map(dayTotal).filter((x) => x !== null);
+                b.count = known.length;
+                b.total = known.reduce((p, c) => p + c, 0);
+            }
+            const max = Math.max(...buckets.map((b) => b.total));
+            const scale = SCALE.find((s) => s >= max) || max;
+            usage.top.textContent = axisLabel(scale);
+            usage.mid.textContent = axisLabel(scale / 2);
+
+            // Keep the same buttons while only the numbers change, so focus and hover survive.
+            const sig = buckets.map((b) => b.key).join();
+            if (usage.bars.dataset.sig !== sig) {
+                usage.bars.dataset.sig = sig;
+                usage.bars.replaceChildren(...buckets.map((b) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.key = b.key;
+                    btn.append(document.createElement('i'));
+                    return btn;
+                }));
+                usage.axis.replaceChildren(...buckets.map((b) => {
+                    const s = document.createElement('span');
+                    s.textContent = b.tick;
+                    return s;
+                }));
+            }
+            buckets.forEach((b, i) => {
+                const btn = usage.bars.children[i];
+                btn.firstChild.style.height = b.total ? `max(2px, ${b.total / scale * 100}%)` : '0';
+                btn.setAttribute('aria-pressed', String(b.key === state.usagePick));
+                btn.setAttribute('aria-label', `${b.label}: ${b.count ? hms(b.total) : 'no record'}`);
+            });
+
+            const picked = buckets.find((b) => b.key === state.usagePick);
+            usage.bars.classList.toggle('picked', !!picked);
+            const shown = buckets.find((b) => b.key === usage.hover) || picked;
+            const count = buckets.reduce((p, b) => p + b.count, 0);
+            const total = buckets.reduce((p, b) => p + b.total, 0);
+            const recorded = (n) => `${n} ${n === 1 ? 'day' : 'days'} recorded`;
+            if (shown) {
+                usage.total.textContent = shown.count ? hms(shown.total) : 'No record';
+                usage.sub.textContent = shown.label + (usage.range === 'year' && shown.count ? ` · ${recorded(shown.count)}` : '');
+            } else {
+                usage.total.textContent = count ? hms(total) : 'No record';
+                usage.sub.textContent = count ? `${hms(total / count)} a day on average · ${recorded(count)}` : '';
+            }
+
+            // Details for the picked bar: a day's sessions, or a month's days.
+            let rows = [];
+            if (picked && usage.range === 'year') {
+                rows = [...picked.days].reverse().map((k) =>
+                    usageRow(fmtKey(k, { weekday: 'short', day: 'numeric', month: 'short' }), hms(dayTotal(k))));
+            } else if (picked) {
+                rows = (state.days.get(picked.key) || []).map((x) =>
+                    usageRow(`${clock(x[0])} – ${x[1] === 0 && picked.key === today() ? 'now' : clock(endOf(picked.key, x))}`,
+                        hms(endOf(picked.key, x) - x[0])));
+                if (!rows.length && picked.count) rows = [usageRow('The air conditioner wasn’t used.', '')];
+            }
+            const y = usage.list.scrollTop;
+            usage.list.replaceChildren(...rows);
+            usage.list.scrollTop = y;
+
+            usage.csv.disabled = !state.days.size;
+            usage.note.textContent = state.days.size
+                ? 'Tap a bar for details. Based on commands sent to the air conditioner, so changes made with its own remote aren’t counted.'
+                : 'No history yet. It starts once the room controller has the usage-logging update.';
+        }
+
+        $('usageRange').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-range]');
+            if (!b) return;
+            usage.range = b.dataset.range;
+            state.usagePick = usage.hover = null;
+            $('usageRange').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            renderUsage();
+        });
+        usage.bars.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-key]');
+            if (!b) return;
+            state.usagePick = state.usagePick === b.dataset.key ? null : b.dataset.key;
+            usage.list.scrollTop = 0;
+            renderUsage();
+        });
+        usage.bars.addEventListener('pointerover', (e) => {
+            if (e.pointerType !== 'mouse') return; // on touch, tapping picks the bar
+            usage.hover = e.target.closest('[data-key]')?.dataset.key || null;
+            renderUsage();
+        });
+        usage.bars.addEventListener('pointerleave', () => { usage.hover = null; renderUsage(); });
+
+        usage.csv.addEventListener('click', () => {
+            const lines = ['date,start,end,duration_seconds'];
+            for (const key of [...state.days.keys()].sort()) {
+                for (const x of state.days.get(key)) {
+                    const running = x[1] === 0 && key === today();
+                    // A session split at midnight ends at 24:00:00 on its first day.
+                    const e = endOf(key, x), end = e === dayStart(key) + 86400 ? '24:00:00' : clock(e);
+                    lines.push([key, clock(x[0]), running ? '' : end, e - x[0]].join());
+                }
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+            a.download = `ac-usage-${today()}.csv`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        });
 
         // ---------- AC rendering ----------
         function renderMode(mode) {
