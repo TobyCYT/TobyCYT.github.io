@@ -3,138 +3,65 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Toby Cheng · Software Engineer &amp; Multimodal AI Researcher</title>
-    <meta name="description"
-        content="Toby Cheng (Cheng Yu Tong) — software engineer and multimodal AI researcher working on interactive video retrieval, computer vision and Linux/cloud infrastructure.">
-    <meta property="og:title" content="Toby Cheng · Software Engineer &amp; Multimodal AI Researcher">
-    <meta property="og:description"
-        content="Interactive video retrieval, vision-language models and the infrastructure that runs them.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Cheng Yu Tong · Software Engineer</title>
+    <meta name="description" content="Cheng Yu Tong, software engineer working on finding things in video.">
+    <meta property="og:title" content="Cheng Yu Tong">
+    <meta property="og:description" content="Draw something. It finds it.">
     <meta property="og:type" content="website">
+    <meta name="theme-color" content="#000000">
     <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 9a2 2 0 0 1 2-2h7l3 3h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' fill='%23c4a26b'/></svg>">
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='none' stroke='%23ff453a' stroke-width='5'/></svg>">
     <script>document.documentElement.classList.add('js');</script>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/home.css">
 </head>
 
 <body>
-    <main class="desk">
-        <div class="book" id="book" data-state="closed">
-            <div class="board board-right" aria-hidden="true"></div>
+    <div class="game">
+        <canvas id="sky" role="img"
+            aria-label="Hundreds of small pictures. Draw a shape and the ones that look like it come forward."></canvas>
+        <div class="pens" id="pens" role="group" aria-label="Pen colour"></div>
+    </div>
 
-            <!-- Cover: front = folder label, back = inside cover -->
-            <section class="leaf cover" aria-label="Cover">
-                <div class="face front">
-                    <div class="tab">CHENG, T.</div>
-                    <div class="label">
-                        <div class="label-row"><span>File</span><span>Portfolio</span></div>
-                        <h1>Toby Cheng</h1>
-                        <p>Software Engineer &amp; Multimodal AI Researcher</p>
-                    </div>
-                    <button class="open-btn" type="button" data-go="1">Open file →</button>
-                </div>
-                <div class="face back"></div>
-            </section>
-
-            <!-- 01 Profile -->
-            <section class="leaf page" id="profile" aria-label="Profile">
-                <div class="face front">
-                    <header class="page-head"><span>01 · Profile</span><span>p. 1</span></header>
-                    <div class="profile">
-                        <div class="photo" aria-hidden="true">TC</div>
-                        <dl class="fields">
-                            <div><dt>Name</dt><dd>Toby Cheng</dd></div>
-                            <div><dt>Also</dt><dd>Cheng Yu Tong</dd></div>
-                            <div><dt>Role</dt><dd>Software Engineer · Multimodal AI Researcher</dd></div>
-                            <div><dt>Focus</dt><dd>Interactive video retrieval, computer vision, Linux &amp; cloud
-                                    infrastructure</dd></div>
-                            <div><dt>Tools</dt><dd>Python, C++, Slurm, OCI, web frontends</dd></div>
-                        </dl>
-                    </div>
-                    <div class="stamp" aria-label="Status: open to opportunities">Open to opportunities</div>
-                    <h2 class="sub">Summary</h2>
-                    <p>I build interactive video retrieval systems, computer vision pipelines, and the Linux and cloud
-                        infrastructure that keeps them running. My research looks at how to help people find the right
-                        moment in very large video collections, fast.</p>
-                </div>
-            </section>
-
-            <!-- 02 Research -->
-            <section class="leaf page" id="research" aria-label="Research">
-                <div class="face front">
-                    <header class="page-head"><span>02 · Research</span><span>p. 2</span></header>
-                    <article class="entry">
-                        <h3>Interactive video retrieval and candidate pruning</h3>
-                        <dl class="fields compact">
-                            <div><dt>Venue</dt><dd>Multimedia Modeling</dd></div>
-                            <div><dt>Data</dt><dd>V3C, MVK</dd></div>
-                        </dl>
-                        <p>Search architectures for large video collections that cut down how long a person spends
-                            hunting for the right clip.</p>
-                    </article>
-                    <article class="entry">
-                        <h3>Open-vocabulary concept indexing</h3>
-                        <dl class="fields compact">
-                            <div><dt>Area</dt><dd>Vision-language models</dd></div>
-                        </dl>
-                        <p>Zero-shot visual detection combined with interactive filtering, to find complex events in
-                            video that nobody has annotated.</p>
-                    </article>
-                </div>
-            </section>
-
-            <!-- 03 Systems -->
-            <section class="leaf page" id="systems" aria-label="Systems">
-                <div class="face front">
-                    <header class="page-head"><span>03 · Systems</span><span>p. 3</span></header>
-                    <article class="entry">
-                        <h3>Server lifecycle controller</h3>
-                        <dl class="fields compact">
-                            <div><dt>Stack</dt><dd>Python, OCI Ampere, Discord API</dd></div>
-                        </dl>
-                        <p>An event-driven service that watches usage, powers VMs up and down, and provisions new ones
-                            without downtime.</p>
-                    </article>
-                    <article class="entry">
-                        <h3>Vision-language evaluation suite</h3>
-                        <dl class="fields compact">
-                            <div><dt>Stack</dt><dd>Slurm, multi-GPU Linux</dd></div>
-                        </dl>
-                        <p>Benchmarking scripts for high-throughput batch inference across multi-GPU clusters.</p>
-                    </article>
-                </div>
-            </section>
-
-            <!-- 04 Contact -->
-            <section class="leaf page" id="contact" aria-label="Contact">
-                <div class="face front">
-                    <header class="page-head"><span>04 · Contact</span><span>p. 4</span></header>
-                    <p class="lead">Open to research collaborations, systems engineering roles, and technical
-                        conversations.</p>
-                    <dl class="fields">
-                        <!-- TODO: replace with your real address -->
-                        <div><dt>Email</dt><dd><a href="mailto:you@example.com">you@example.com</a></dd></div>
-                        <div><dt>GitHub</dt><dd><a href="https://github.com/tobycyt" target="_blank"
-                                    rel="noopener">github.com/tobycyt</a></dd></div>
-                    </dl>
-                    <p class="mono small end">© <span id="year">2026</span> Toby Cheng · End of file</p>
-                </div>
-            </section>
+    <header class="intro wide">
+        <div>
+            <h1>Cheng Yu Tong</h1>
+            <p>Software engineer and researcher.<br>I work on finding things in video.</p>
         </div>
-
-        <nav class="controls" aria-label="File sections">
-            <button class="ctrl" type="button" id="prev" aria-label="Previous page">←</button>
-            <div class="sections">
-                <button type="button" data-go="1">Profile</button>
-                <button type="button" data-go="2">Research</button>
-                <button type="button" data-go="3">Systems</button>
-                <button type="button" data-go="4">Contact</button>
-            </div>
-            <button class="ctrl" type="button" id="next" aria-label="Next page">→</button>
+        <nav aria-label="Links">
+            <a href="research/index.html">Research</a>
+            <a href="https://github.com/tobycyt" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://www.linkedin.com/in/yu-tong-cheng-2ba294206/" target="_blank" rel="noopener">LinkedIn</a>
         </nav>
+    </header>
+
+    <main class="wide">
+        <section>
+            <a class="door" href="research/index.html">
+                <div>
+                    <h2>Research</h2>
+                    <p class="soft">Papers on searching and understanding video</p>
+                </div>
+                <video src="video/questions.mp4" poster="video/questions.jpg" width="1080" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+            </a>
+        </section>
+
+        <section>
+            <h2>Things I’ve built</h2>
+            <ul>
+                <li><span>Servers</span>A controller that turns them on when they’re needed and off when they’re not</li>
+                <li><span>Testing</span>Scripts that run vision-language models across several GPUs</li>
+            </ul>
+        </section>
     </main>
 
-    <script src="js/folder.js" defer></script>
+    <footer class="wide">
+        <!-- TODO: add an email link here once the real address is confirmed -->
+        <p>© 2026 Cheng Yu Tong</p>
+    </footer>
+
+    <script src="js/home.js" defer></script>
+    <script src="js/films.js" defer></script>
 </body>
 
 </html>

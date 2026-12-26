@@ -30,7 +30,7 @@ const WAYPOINTS = [
                 </div>
                 <div class="poi-meta-table">
                     <div class="meta-row"><span class="meta-key">SUBJECT:</span><span class="meta-val">CHENG YU TONG</span></div>
-                    <div class="meta-row"><span class="meta-key">CALLSIGN:</span><span class="meta-val highlight">TOBY.CYT</span></div>
+                    <div class="meta-row"><span class="meta-key">CALLSIGN:</span><span class="meta-val highlight">CHENG.YT</span></div>
                     <div class="meta-row"><span class="meta-key">THEATER:</span><span class="meta-val">KLANG BASIN AO</span></div>
                     <div class="meta-row"><span class="meta-key">STATUS:</span><span class="meta-val" style="color:var(--hud-green);">ACTIVE // CLEARANCE L4</span></div>
                 </div>
