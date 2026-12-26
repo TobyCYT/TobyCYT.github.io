@@ -12,8 +12,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Climate" />
     <title>Room Climate</title>
-    <!-- Pinned to the v5 major so a future release can't silently change behaviour. -->
-    <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+    <!-- MQTT.js 5.18.1 (MIT, github.com/mqttjs/MQTT.js), hosted here so no third party can
+         change code on a page that handles the broker password. Update by replacing the file. -->
+    <script src="mqtt.min.js"></script>
     <style>
         /* iOS system colours (light / dark) */
         :root {
