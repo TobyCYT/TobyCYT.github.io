@@ -235,3 +235,76 @@ class Anomaly(Scene):
         self.play(t.animate.set_value(at), run_time=4.6, rate_func=rate_functions.ease_in_out_sine)
         self.wait(1.1)
         self.play(t.animate.set_value(span), run_time=2.6, rate_func=rate_functions.ease_in_out_sine)
+
+
+class Lab(Scene):
+    """Home page, shown small, so the lines are bold. A lab that runs itself: test a sample, look closer, guess again, until one is a crystal."""
+
+    def construct(self):
+        rng = np.random.default_rng(5)
+        cols, rows, pitch = 4, 6, .98
+        well = lambda c, r: np.array([-3.54 + (c - (cols - 1) / 2) * pitch, ((rows - 1) / 2 - r) * pitch, 0])
+        eye, big, small = np.array([2.56, 0, 0]), 2.85, .4
+
+        # atoms of a perfect crystal, and jumbled versions of the same atoms
+        gap = .86
+        crystal = np.array([[(i + (j % 2) / 2) * gap, j * gap * .866] for j in range(-4, 5) for i in range(-4, 5)])
+        crystal = crystal[np.hypot(*crystal.T) < big - .4]
+
+        def jumble(mess):
+            p = crystal + rng.normal(0, mess, crystal.shape)
+            for _ in range(80):  # push apart any that overlap, and keep them inside the lens
+                d = p[:, None] - p[None]
+                far = np.hypot(d[..., 0], d[..., 1]) + np.eye(len(p)) * 9
+                p = p + (d / far[..., None] * np.clip(.5 - far, 0, None)[..., None]).sum(1) * .4
+                r = np.hypot(*p.T)
+                p = p * np.minimum(1, (big - .3) / r)[:, None]
+            return p
+
+        # each guess lands nearer the right sample and looks more orderly
+        tests = [((0, 0), .6), ((3, 4), .5), ((0, 3), .4), ((2, 1), .2), ((1, 2), .1), ((2, 2), 0)]
+        looks = [jumble(m) if m else crystal for _, m in tests]
+        at = lambda p: np.array([*(eye[:2] + p), 0])
+
+        tray = VGroup(*[Circle(radius=.27, color=SOFT, stroke_width=5).move_to(well(c, r)).set_stroke(opacity=.6) for c in range(cols) for r in range(rows)])
+        atoms = VGroup(*[Dot(at(p), radius=.14, color=INK) for p in looks[0]])
+        lens = Circle(radius=big, color=INK, stroke_width=7).move_to(eye)
+        spot = Circle(radius=small, color=INK, stroke_width=7).move_to(well(*tests[0][0]))
+
+        def beam():
+            """The two lines that touch both circles, so the lens reads as a close-up."""
+            a = spot.get_center()
+            d = eye - a
+            dist = np.hypot(d[0], d[1])
+            base, tilt = np.arctan2(d[1], d[0]), np.arccos((small - big) / dist)
+            out = VGroup()
+            for sign in (1, -1):
+                n = np.array([np.cos(base + sign * tilt), np.sin(base + sign * tilt), 0])
+                out.add(Line(a + n * small, eye + n * big).set_stroke(SOFT, 4, .6))
+            return out
+
+        lines = always_redraw(beam)
+        self.add(tray, lines, lens, atoms, spot)
+        self.wait(.7)
+        done = VGroup()
+        for i, (((c, r), _), look) in enumerate(zip(tests, looks)):
+            if i:
+                self.play(spot.animate.move_to(well(c, r)), *[a.animate.move_to(at(p)) for a, p in zip(atoms, look)], run_time=.75, rate_func=EASE)
+            if i < len(tests) - 1:  # tested, not it
+                mark = Dot(well(c, r), radius=.1, color=SOFT)
+                done.add(mark)
+                self.play(FadeIn(mark), run_time=.2)
+                self.wait(.2)
+
+        bonds = VGroup(*[
+            Line(at(p), at(q)).set_stroke(BLUE_, 5, .7)
+            for n, p in enumerate(crystal) for q in crystal[n + 1:] if np.hypot(*(p - q)) < gap * 1.05
+        ])
+        hit = Dot(well(*tests[-1][0]), radius=.27, color=BLUE_)
+        self.bring_to_front(atoms)
+        self.add(bonds, atoms)
+        self.play(FadeIn(bonds), FadeIn(hit), atoms.animate.set_color(BLUE_), lens.animate.set_color(BLUE_), spot.animate.set_color(BLUE_), run_time=.5)
+        self.wait(1.7)
+        # clear the tray and start on the next material
+        self.play(FadeOut(bonds), FadeOut(hit), FadeOut(done), atoms.animate.set_color(INK), lens.animate.set_color(INK), spot.animate.set_color(INK), run_time=.5)
+        self.play(spot.animate.move_to(well(*tests[0][0])), *[a.animate.move_to(at(p)) for a, p in zip(atoms, looks[0])], run_time=.9, rate_func=EASE)

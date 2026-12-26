@@ -54,15 +54,13 @@ h3 span, h4 span { white-space: nowrap; }
 .bar + h1 { margin-bottom: calc(clamp(64px, 8vw, 104px) * -.4); }
 
 /* The way from home to the research page: the whole row is one link. */
-.door { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 24px; }
+.door { display: grid; grid-template-columns: minmax(0, 1fr) clamp(140px, 26vw, 300px); align-items: center; gap: 20px; }
 .door:hover { text-decoration: none; }
 .door:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .door h2 { margin-bottom: 4px; }
 .door video { pointer-events: none; }
 .soft { color: var(--soft); }
-ul { list-style: none; border-bottom: 1px solid var(--line); }
-li { display: grid; grid-template-columns: 112px minmax(0, 1fr); padding: 16px 0; border-top: 1px solid var(--line); text-wrap: pretty; }
-li span { color: var(--soft); }
+.intro + main section { padding-top: clamp(44px, 5vw, 64px); }
 footer.wide { margin-top: 72px; padding-bottom: calc(env(safe-area-inset-bottom) + 48px); color: var(--soft); font-size: 15px; }
 
 html:not(.js) :is(.game, canvas) { display: none; }
@@ -72,8 +70,7 @@ html:not(.js) :is(.game, canvas) { display: none; }
     nav { margin: 0 0 0 -10px; }
     .game { height: 66vh; height: 66svh; }
     .bar nav { margin-left: 0; margin-right: -10px; }
-    .door { grid-template-columns: minmax(0, 1fr); }
+    .door video { border-radius: 12px; }
     .films { grid-template-columns: minmax(0, 1fr); }
-    li { grid-template-columns: 84px minmax(0, 1fr); }
 }
 @media (max-width: 360px) { .pens button { width: 40px; } }
