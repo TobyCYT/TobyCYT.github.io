@@ -37,12 +37,12 @@ class Captions(Scene):
 
     def construct(self):
         kinds = [[("circle", 0, 0)], [("triangle", -.6, 0), ("circle", .6, 0)], [("square", 0, 0)], [("diamond", 0, 0)]]
-        words = [[1.5, .8, 2.0], [.9, 1.9, 1.2], [2.1, 1.3, .6], [1.1, .7, 1.7]]
+        words = [[2.2, 1.2, 3.0], [1.3, 2.8, 1.9], [3.1, 1.9, .9], [1.6, 1.1, 2.6]]
         rows = []
         for i, (k, ws) in enumerate(zip(kinds, words)):
-            y = 2.05 - i * 1.68
-            f = frame(2.05, k).move_to([-2.9, y, 0])
-            x, line = -1.15, VGroup()
+            y = 2.4 - i * 1.6
+            f = frame(2.05, k).move_to([-3.85, y, 0])
+            x, line = -2.35, VGroup()
             for w in ws:
                 line.add(Line([x, y, 0], [x + w, y, 0]).set_stroke(SOFT, 13))
                 x += w + .38
@@ -53,7 +53,7 @@ class Captions(Scene):
         self.wait(.3)
         # the query is one of the phrases, drifting down past each description
         hit_f, hit = rows[1]
-        q = Line(ORIGIN, RIGHT * 1.9).set_stroke(BLUE_, 13).move_to([hit[1].get_center()[0], 3.45, 0])
+        q = Line(ORIGIN, RIGHT * 2.8).set_stroke(BLUE_, 13).move_to([hit[1].get_center()[0], 3.5, 0])
         self.play(Create(q), run_time=.5)
         self.wait(.25)
         others = [m for i, (f, l) in enumerate(rows) if i != 1 for m in (f, l)]
@@ -85,11 +85,12 @@ class Sketch(Scene):
                     if set(items) != set(want):
                         break
             frames.append(frame(1.62, items, width=2.6).move_to([.95 + (i % 3) * 1.85, 3.2 - (i // 3) * 1.28, 0]))
+        VGroup(cells, *frames).scale(.87).move_to(ORIGIN)  # fills the same area as Captions
         self.add(cells, *frames)
         self.wait(.5)
         half = [f for f in frames if not any(k == "circle" and x > 0 and y > 0 for k, x, y in self.items(f))]
-        c = shape("circle", .62, BLUE_, 6).move_to(cells[3])
-        t = shape("triangle", .62, BLUE_, 6).move_to(cells[12])
+        c = shape("circle", .54, BLUE_, 6).move_to(cells[3])
+        t = shape("triangle", .54, BLUE_, 6).move_to(cells[12])
         self.play(GrowFromCenter(c), cells[3].animate.set_stroke(BLUE_, 4), run_time=.6)
         self.play(*[f.animate.set_stroke(opacity=.18) for f in half], run_time=.7)
         self.wait(.35)
