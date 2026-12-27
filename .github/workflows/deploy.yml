@@ -45,11 +45,18 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
         
+      # Only these are public. Drafts, old versions and source files stay in the repository.
+      - name: Collect public files
+        run: |
+          mkdir _site
+          cp index.html share.jpg _site/
+          cp -r css js video research esp _site/
+          rm _site/css/style.css _site/js/folder.js
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          path: '_site'
           
       - name: Deploy to GitHub Pages
         id: deployment

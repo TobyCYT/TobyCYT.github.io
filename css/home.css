@@ -20,7 +20,7 @@ canvas { display: block; width: 100%; }
 .intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-top: 28px; }
 h1 { font-size: clamp(34px, 4vw, 52px); line-height: 1.1; font-weight: 600; letter-spacing: -.03em; }
 .intro p { margin-top: 8px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.4; color: var(--soft); }
-nav { display: flex; gap: 4px; margin: 4px -10px 0 0; font-size: 17px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px -10px 0 0; font-size: 17px; }
 nav a { padding: 10px; }
 
 /* ---------- The game ---------- */
@@ -39,6 +39,7 @@ section { padding-top: clamp(64px, 8vw, 104px); }
 h2 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; margin-bottom: 20px; }
 .films { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
 video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border: 1px solid var(--line); border-radius: 16px; background: #000; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+video:focus-visible { border-radius: 16px; }
 .when { margin-top: 14px; font-size: 16px; color: var(--soft); }
 h3 { font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 h4 { margin-top: 14px; font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }

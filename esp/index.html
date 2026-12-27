@@ -24,13 +24,13 @@
             --fill-strong: rgba(120, 120, 128, 0.2);
             --thumb: #ffffff;
             --label: #000000;
-            --secondary: rgba(60, 60, 67, 0.6);
+            --secondary: rgba(60, 60, 67, 0.78);
             --tertiary: rgba(60, 60, 67, 0.3);
             --separator: rgba(60, 60, 67, 0.29);
             --blue: #007aff;
-            --red: #ff3b30;
+            --red: #c80014;
             --green: #34c759;
-            --orange: #ff9500;
+            --orange: #b03000;
             --shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
             color-scheme: light dark;
         }
@@ -92,6 +92,16 @@
         :focus-visible {
             outline: 3px solid var(--blue);
             outline-offset: 2px;
+        }
+
+        /* Groups clip their edges, so anything that fills one shows focus on the inside. */
+        .group .row:focus-visible,
+        .btn-plain:focus-visible,
+        .stepper button:focus-visible,
+        .field:has(input:not(.switch):focus-visible) {
+            outline: 3px solid var(--blue);
+            outline-offset: -3px;
+            border-radius: 12px;
         }
 
         [hidden] {
