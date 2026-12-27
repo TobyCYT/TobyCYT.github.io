@@ -3,6 +3,7 @@
     --soft: #a1a1a8;
     --line: #2a2a2e;
     --pad: clamp(20px, 4.5vw, 64px);
+    --film: clamp(112px, 18vw, 200px); /* width of every animation */
     color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,12 +41,13 @@ section { padding-top: clamp(64px, 8vw, 104px); }
 .authors strong { font-weight: 600; color: var(--text); }
 .venue { margin-top: 4px; font-size: 16px; color: var(--soft); text-wrap: balance; }
 h2 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; margin-bottom: 20px; }
-.films { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
-video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border: 1px solid var(--line); border-radius: 16px; background: #000; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-video:focus-visible { border-radius: 16px; }
-.when { margin-top: 14px; font-size: 16px; color: var(--soft); }
+.films { display: grid; gap: 32px; }
+article, .door { display: grid; grid-template-columns: var(--film) minmax(0, 1fr); align-items: center; gap: clamp(16px, 3vw, 32px); }
+video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border: 1px solid var(--line); border-radius: 12px; background: #000; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+video:focus-visible { border-radius: 12px; }
+.when { font-size: 16px; color: var(--soft); }
 h3 { font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
-h4 { margin-top: 14px; font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+h4 { font-size: 21px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 section > h2 + .soft { margin: -14px 0 24px; }
 section + #vbs { margin-top: clamp(64px, 8vw, 104px); padding-top: clamp(48px, 5vw, 64px); border-top: 1px solid var(--line); }
 h3.year { margin: 0 0 14px; font-weight: 400; color: var(--soft); }
@@ -58,7 +60,6 @@ h3 span, h4 span { white-space: nowrap; }
 .bar + h1 { margin-bottom: calc(clamp(64px, 8vw, 104px) * -.4); }
 
 /* The way from home to the research page: the whole row is one link. */
-.door { display: grid; grid-template-columns: clamp(140px, 26vw, 300px) minmax(0, 1fr); align-items: center; gap: clamp(20px, 3vw, 36px); }
 .door:hover { text-decoration: none; }
 .door:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .door h2 { margin-bottom: 4px; }
@@ -74,7 +75,8 @@ html:not(.js) :is(.game, canvas) { display: none; }
     nav { margin: 0 0 0 -10px; }
     .game { height: 66vh; height: 66svh; }
     .bar nav { margin-left: 0; margin-right: -10px; }
-    .door video { border-radius: 12px; }
-    .films { grid-template-columns: minmax(0, 1fr); }
+    article { align-items: start; }
+    article :is(h3, h4) { font-size: 18px; }
+    .when, .authors, .venue { font-size: 15px; }
 }
 @media (max-width: 360px) { .pens button { width: 40px; } }
