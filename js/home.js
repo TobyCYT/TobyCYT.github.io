@@ -336,11 +336,13 @@
     PENS.forEach(([name, c], i) => {
         const b = document.createElement('button');
         b.type = 'button'; b.style.setProperty('--c', c);
-        b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(i === 0));
+        b.setAttribute('aria-label', name);
         b.addEventListener('click', () => { stopShow(); hold(i); waitForShow(14000); });
         $('pens').append(b);
     });
-    function hold(i) { pen = i; [...$('pens').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); }
+    function hold(i) { pen = i; [...$('pens').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); ring(i); }
+    function ring(i) { [...$('pens').children].forEach((b, k) => b.classList.toggle('on', k === i)); } // the demo rings its own pen, yours stays chosen
+    hold(0);
 
     /* ---------- Left alone, the page shows how it is done ---------- */
 
@@ -351,13 +353,14 @@
     let turn = 0;
 
     function waitForShow(ms) { clearTimeout(wait); if (!still) wait = setTimeout(perform, ms); }
-    function stopShow() { show++; clearTimeout(wait); }
+    function stopShow() { show++; clearTimeout(wait); ring(pen); }
     async function perform() {
         if (!seen) return waitForShow(3000); // nobody is looking at the banner
         const me = ++show, [p, shape] = shapes[turn++ % shapes.length];
         const r = Math.min(W, H) * 0.2, cx = W / 2, cy = H / 2 - 16;
         const next = () => new Promise(requestAnimationFrame);
         rest();
+        ring(p);
         begin(cx + shape(0)[0] * r, cy + shape(0)[1] * r, p);
         const t0 = performance.now();
         for (let t = 0; t < 1;) {
@@ -373,6 +376,7 @@
         await new Promise((ok) => setTimeout(ok, 3600));
         if (me !== show) return;
         rest();
+        ring(pen);
         waitForShow(9000);
     }
 
