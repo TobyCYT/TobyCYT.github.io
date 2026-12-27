@@ -27,7 +27,8 @@
             --secondary: rgba(60, 60, 67, 0.78);
             --tertiary: rgba(60, 60, 67, 0.3);
             --separator: rgba(60, 60, 67, 0.29);
-            --blue: #007aff;
+            --blue: #0068d9;
+            --blue-fill: #0068d9; /* behind white text */
             --red: #c80014;
             --green: #34c759;
             --orange: #b03000;
@@ -47,6 +48,7 @@
                 --tertiary: rgba(235, 235, 245, 0.3);
                 --separator: rgba(84, 84, 88, 0.65);
                 --blue: #0a84ff;
+                --blue-fill: #0a6cd6;
                 --red: #ff453a;
                 --green: #30d158;
                 --orange: #ff9f0a;
@@ -158,6 +160,22 @@
             line-height: 1.2;
         }
 
+        /* What the air conditioner is doing, in one line */
+        .now {
+            margin-top: 6px;
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .now:empty {
+            display: none;
+        }
+
+        .now.warn {
+            color: var(--orange);
+        }
+
         .conn {
             display: flex;
             align-items: center;
@@ -186,50 +204,151 @@
         /* ---------- Readings ---------- */
         .readings {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
         }
 
         .tile {
             background: var(--cell);
             border-radius: 16px;
-            padding: 14px 16px 16px;
+            padding: 10px clamp(10px, 3.2vw, 14px) 12px;
         }
 
         .tile-label {
-            font-size: 15px;
+            font-size: clamp(12px, 3.6vw, 15px);
             font-weight: 600;
             color: var(--secondary);
+            white-space: nowrap;
+        }
+
+        /* With a reading, each box shows it. Every background here is dark enough for white text (4.5:1). */
+        .tile {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        .tile.live,
+        .tile.live :is(.tile-label, small) {
+            color: #fff;
+        }
+
+        :is(#heatTile, #feelsTile).live {
+            background: linear-gradient(135deg, var(--from), var(--to));
+        }
+
+        /* Clear glass when dry; --fog (0 to 1) mists it over. */
+        #dampTile.live {
+            background: linear-gradient(160deg, #0b4a96, #0a2f66);
+        }
+
+        .glass {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            display: none;
+        }
+
+        .live .glass {
+            display: block;
+        }
+
+        .glass::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(120% 90% at 80% 110%, #55759a 35%, transparent 100%),
+                radial-gradient(90% 80% at 10% 0%, #55759a 20%, transparent 100%),
+                rgba(85, 117, 154, 0.55);
+            box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.35);
+            border-radius: inherit;
+            opacity: var(--fog, 0);
+            transition: opacity 0.8s ease-out;
+        }
+
+        .glass i {
+            position: absolute;
+            border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+            background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.95) 0 12%, rgba(255, 255, 255, 0.28) 30%, rgba(255, 255, 255, 0.12) 65%, rgba(255, 255, 255, 0.5) 100%);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transform: scale(0.3);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+
+        .glass i.on {
+            opacity: 1;
+            transform: none;
+        }
+
+        /* Very damp: a drop lets go now and then. */
+        .glass i.drip.on {
+            animation: drip 9s ease-in infinite;
+        }
+
+        @keyframes drip {
+            0% { transform: translateY(0) scale(0.4); opacity: 0; }
+            12%, 45% { transform: translateY(0); opacity: 1; }
+            80% { opacity: 1; }
+            95%, 100% { transform: translateY(110px); opacity: 0; }
+        }
+
+        /* The icons are the gauges: --level (0 to 1) fills them. */
+        .gauge {
+            display: block;
+            color: var(--tertiary);
+        }
+
+        .live .gauge {
+            color: #fff;
+        }
+
+        .gauge .case {
+            stroke: currentColor;
+            stroke-width: 1.6;
+            stroke-linejoin: round;
+        }
+
+        .gauge circle,
+        .gauge .body,
+        .gauge .level {
+            fill: currentColor;
+        }
+
+        .gauge .level {
+            transform-box: fill-box;
+            transform-origin: bottom;
+            transform: scaleY(var(--level, 0));
+            transition: transform 0.6s ease-out;
         }
 
         .tile-value {
             font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
-            font-size: 48px;
+            font-size: clamp(28px, 9.2vw, 40px);
             font-weight: 600;
             letter-spacing: -0.02em;
-            line-height: 1.1;
+            line-height: 1.15;
             margin-top: 6px;
+            white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
 
-        .tile-sub {
-            font-size: 13px;
-            color: var(--secondary);
-            margin-top: 4px;
-            min-height: 1.3em;
-        }
 
         .tile-value small {
-            font-size: 24px;
+            font-size: 0.6em;
             font-weight: 500;
             color: var(--secondary);
-            margin-left: 2px;
+            margin-left: 1px;
         }
 
         .updated {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0 12px;
             font-size: 13px;
             color: var(--secondary);
-            padding: 8px 16px 0;
+            padding: 8px 4px 0;
         }
 
         /* ---------- Inset grouped lists ---------- */
@@ -365,7 +484,7 @@
         .segmented button {
             position: relative;
             z-index: 1;
-            height: 36px;
+            height: 44px;
             font-size: 15px;
             font-weight: 500;
             border-radius: 7px;
@@ -393,6 +512,165 @@
         .row-label {
             font-size: 15px;
             color: var(--secondary);
+        }
+
+        /* Target temperature: a cold-to-warm strip slides under a needle that stays put. */
+        .dial {
+            display: block;
+            padding-bottom: 16px;
+            text-align: center;
+        }
+
+        .dial .target {
+            font-size: 44px;
+        }
+
+        /* Keeps the digits over the needle: the unit hangs off the side. */
+        .dial .target small {
+            position: absolute;
+            margin: 4px 0 0 2px;
+        }
+
+        .tape {
+            --step: 40px; /* one degree */
+            position: relative;
+            height: 64px;
+            margin-top: 8px;
+            border-radius: 14px;
+            background: var(--fill);
+            overflow: hidden;
+            cursor: grab;
+            touch-action: pan-y;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .tape.held {
+            cursor: grabbing;
+        }
+
+        .tape:has(:focus-visible) {
+            outline: 3px solid var(--blue);
+            outline-offset: 2px;
+        }
+
+        /* The real control, for keyboards and screen readers; fingers use the strip. */
+        #slider {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 16 to 30 degrees, ending just past each so the end is in plain view. --at is the degree under the needle, counted from 16. */
+        .strip {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(50% - 20px);
+            width: calc(var(--step) * 14 + 40px);
+            border-radius: 14px;
+            overflow: hidden;
+            background: linear-gradient(90deg, #0a6cd6 calc(20px + var(--step) * 2), #5a50d2 calc(20px + var(--step) * 6), #a040a8 calc(20px + var(--step) * 9), #c83a5c calc(20px + var(--step) * 11.5), #cc3a1c calc(20px + var(--step) * 14));
+            transform: translateX(calc(var(--at, 8) * var(--step) * -1));
+            transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+            will-change: transform;
+        }
+
+        .tape.held .strip {
+            transition: none;
+        }
+
+        .strip i {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 12px;
+            margin-left: -1px;
+            border-radius: 0 0 1px 1px;
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .strip i.even {
+            height: 20px;
+            background: #fff;
+        }
+
+        .strip b {
+            position: absolute;
+            bottom: 10px;
+            width: 40px;
+            margin-left: -20px;
+            font-size: 15px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: #fff;
+            transition: opacity 0.15s;
+        }
+
+        /* The big number above already says this one. */
+        .strip b.here {
+            opacity: 0;
+        }
+
+        .needle {
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            left: 50%;
+            width: 6px;
+            margin-left: -3px;
+            border-radius: 3px;
+            background: #fff;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+        }
+
+        /* Repeats the last infrared signal; the waves run outward when it goes. */
+        .again {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--fill);
+            font-weight: 600;
+            transition: transform 0.12s ease-out, opacity 0.2s;
+        }
+
+        .again svg {
+            color: var(--blue);
+        }
+
+        .again:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .again:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        .again.sent path {
+            animation: wave 0.7s ease-out 2 both;
+        }
+
+        .again.sent path:nth-of-type(2) {
+            animation-delay: 0.12s;
+        }
+
+        .again.sent path:nth-of-type(3) {
+            animation-delay: 0.24s;
+        }
+
+        @keyframes wave {
+            0% { opacity: 0.15; }
+            40%, 100% { opacity: 1; }
         }
 
         .stepper {
@@ -431,9 +709,9 @@
 
         .presets button {
             min-width: 56px;
-            height: 34px;
-            padding: 0 12px;
-            border-radius: 17px;
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 22px;
             background: var(--fill);
             font-size: 15px;
             font-weight: 500;
@@ -441,7 +719,7 @@
         }
 
         .presets button[aria-pressed="true"] {
-            background: var(--blue);
+            background: var(--blue-fill);
             color: #fff;
         }
 
@@ -506,7 +784,7 @@
             height: 50px;
             margin-top: 16px;
             border-radius: 12px;
-            background: var(--blue);
+            background: var(--blue-fill);
             color: #fff;
             font-weight: 600;
         }
@@ -629,7 +907,7 @@
             width: 100%;
             max-width: 24px;
             border-radius: 4px 4px 0 0;
-            background: var(--blue);
+            background: var(--blue-fill);
         }
 
         .bars-row.picked button:not([aria-pressed="true"]):not(:hover) i {
@@ -657,17 +935,44 @@
             overflow-y: auto;
         }
 
-        /* All-topics explorer */
-        .explorer summary {
+        /* Everything technical, closed until wanted */
+        .more {
+            margin-top: 34px;
+        }
+
+        .more > summary {
+            background: var(--cell);
+            border-radius: 12px;
+        }
+
+        .more[open] > section:first-of-type {
+            margin-top: 24px;
+        }
+
+        .about p {
+            padding: 12px 16px;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+
+        .about p + p {
+            padding-top: 0;
+        }
+
+        /* Lists that open: the details, and all topics */
+        .explorer summary,
+        .more > summary {
             list-style: none;
             cursor: pointer;
         }
 
-        .explorer summary::-webkit-details-marker {
+        .explorer summary::-webkit-details-marker,
+        .more > summary::-webkit-details-marker {
             display: none;
         }
 
-        .explorer summary .value::after {
+        .explorer summary .value::after,
+        .more > summary .value::after {
             content: "›";
             font-size: 22px;
             line-height: 1;
@@ -675,7 +980,8 @@
             transition: transform 0.2s;
         }
 
-        .explorer[open] summary .value::after {
+        .explorer[open] summary .value::after,
+        .more[open] > summary .value::after {
             transform: rotate(90deg);
         }
 
@@ -704,6 +1010,7 @@
 
         @media (prefers-reduced-motion: reduce) {
             * {
+                animation: none !important;
                 transition: none !important;
             }
         }
@@ -741,23 +1048,41 @@
         <div id="appView" hidden>
             <header class="title">
                 <h1 class="large">Room Climate</h1>
+                <p class="now" id="now" role="status"></p>
                 <p class="conn" id="conn" data-state="connected" role="status"><span class="dot"></span><span
                         id="connText">Connected</span></p>
             </header>
 
             <div class="readings" aria-live="polite">
-                <div class="tile">
+                <div class="tile" id="heatTile">
+                    <svg class="gauge" viewBox="0 0 16 28" width="16" height="28" fill="none" aria-hidden="true">
+                        <path class="case" d="M5 16.2V4.5a3 3 0 0 1 6 0v11.7a5.5 5.5 0 1 1-6 0Z" />
+                        <circle cx="8" cy="20.8" r="3.2" />
+                        <rect class="level" x="6.75" y="4.5" width="2.5" height="15" />
+                    </svg>
+                    <div class="tile-value"><span id="temp">--</span>°</div>
                     <div class="tile-label">Temperature</div>
-                    <div class="tile-value"><span id="temp">--</span><small>°C</small></div>
-                    <div class="tile-sub" id="feels"></div>
                 </div>
-                <div class="tile">
-                    <div class="tile-label">Humidity</div>
+                <div class="tile" id="dampTile">
+                    <div class="glass" id="glass" aria-hidden="true"></div>
+                    <svg class="gauge" viewBox="0 0 20 28" width="20" height="28" fill="none" aria-hidden="true">
+                        <clipPath id="dropShape"><path d="M10 2.5C13 7 18 12.5 18 18a8 8 0 0 1-16 0C2 12.5 7 7 10 2.5Z" /></clipPath>
+                        <g clip-path="url(#dropShape)"><rect class="level" x="0" y="2.5" width="20" height="23.5" /></g>
+                        <path class="case" d="M10 2.5C13 7 18 12.5 18 18a8 8 0 0 1-16 0C2 12.5 7 7 10 2.5Z" />
+                    </svg>
                     <div class="tile-value"><span id="hum">--</span><small>%</small></div>
-                    <div class="tile-sub" id="dew"></div>
+                    <div class="tile-label">Humidity</div>
+                </div>
+                <div class="tile" id="feelsTile">
+                    <svg class="gauge" viewBox="0 0 22 28" width="22" height="28" fill="none" aria-hidden="true">
+                        <circle cx="11" cy="8.5" r="4.7" />
+                        <path class="body" d="M2 26v-2.5a7 7 0 0 1 7-7h4a7 7 0 0 1 7 7V26Z" />
+                    </svg>
+                    <div class="tile-value"><span id="feels">--</span>°</div>
+                    <div class="tile-label">Feels like</div>
                 </div>
             </div>
-            <p class="updated" id="updated">Waiting for readings…</p>
+            <p class="updated"><span id="dew"></span><span id="updated">Waiting for readings…</span></p>
 
             <section class="controls" id="controls" aria-disabled="false">
                 <h2 class="section-header">Air Conditioner</h2>
@@ -769,31 +1094,29 @@
                             <button type="button" role="radio" aria-checked="false" data-mode="cool">Cool</button>
                         </div>
                     </div>
-                    <div class="row">
-                        <div>
-                            <div class="row-label">Target</div>
-                            <div class="target" aria-live="polite"><span id="target">--</span><small>°C</small></div>
-                        </div>
-                        <div class="stepper">
-                            <button type="button" id="minus" aria-label="Lower target temperature">−</button>
-                            <button type="button" id="plus" aria-label="Raise target temperature">+</button>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="presets" id="presets" aria-label="Quick targets">
-                            <button type="button" data-temp="22" aria-pressed="false">22°</button>
-                            <button type="button" data-temp="24" aria-pressed="false">24°</button>
-                            <button type="button" data-temp="25" aria-pressed="false">25°</button>
-                            <button type="button" data-temp="26" aria-pressed="false">26°</button>
+                    <div class="row dial">
+                        <label class="row-label" for="slider">Target</label>
+                        <div class="target"><span id="target">--</span><small>°C</small></div>
+                        <div class="tape" id="tape">
+                            <input type="range" id="slider" min="16" max="30" step="1" value="24" />
+                            <div class="strip" id="strip" aria-hidden="true"></div>
+                            <div class="needle" aria-hidden="true"></div>
                         </div>
                     </div>
-                    <div class="row"><span>Ran today</span><span class="value" id="rtToday">—</span></div>
-                    <div class="row"><span>Ran yesterday</span><span class="value" id="rtYday">—</span></div>
+                    <div class="row">
+                        <button class="again" id="again" type="button" disabled>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+                                <path d="M9.5 8.5a5 5 0 0 1 0 7" />
+                                <path d="M13.5 5.8a9 9 0 0 1 0 12.4" />
+                                <path d="M17.5 3a13 13 0 0 1 0 18" />
+                            </svg>
+                            <span id="againText" aria-live="polite">Send Again</span>
+                        </button>
+                    </div>
                 </div>
                 <p class="footnote" id="acNote" role="status"></p>
-                <p class="footnote" id="irNote" hidden>Controlled by infrared, so this shows the last command sent, not
-                    what the air conditioner is actually doing. If someone used the remote, it may be out of date. Tap
-                    the selected mode to send it again.</p>
             </section>
 
             <section class="controls" id="humControls" aria-disabled="false">
@@ -842,54 +1165,69 @@
                 <p class="footnote" id="usageNote"></p>
             </section>
 
-            <section>
-                <h2 class="section-header">Room Controller</h2>
-                <div class="group">
-                    <div class="row"><span>Status</span><span class="value" id="dStatus">—</span></div>
-                    <div class="row"><span>Last heard</span><span class="value" id="dHeard">—</span></div>
-                    <div class="row"><span>Wi-Fi network</span><span class="value" id="dSsid">—</span></div>
-                    <div class="row"><span>Signal</span><span class="value"><span id="dRssi">—</span><span
-                                class="bars" id="dBars" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
+            <details class="more">
+                <summary class="row"><span>Details</span><span class="value"></span></summary>
+
+                <section>
+                    <h2 class="section-header">How It Works</h2>
+                    <div class="group about">
+                        <p>Commands go out by infrared, so this page can’t see what the air conditioner is really doing.
+                            If someone used its remote, the mode here may be wrong and that time isn’t counted in usage.</p>
+                        <p>Humidity mode cools to 25°C on a low fan, always cools above 27°C, and waits at least 10
+                            minutes between switching on and off. Tapping Off or Cool, or
+                            moving the temperature, hands control back to you.</p>
                     </div>
-                    <div class="row"><span>IP address</span><span class="value mono" id="dIp">—</span></div>
-                    <div class="row"><span>Uptime</span><span class="value" id="dUptime">—</span></div>
-                    <div class="row"><span>Chip temperature</span><span class="value" id="dChip">—</span></div>
-                    <div class="row"><span>ESPHome</span><span class="value" id="dVersion">—</span></div>
-                    <div class="row"><span>Free memory</span><span class="value" id="dHeap">—</span></div>
-                    <div class="row"><span>Loop time</span><span class="value" id="dLoop">—</span></div>
-                    <div class="row"><span>Last restart</span><span class="value" id="dReset">—</span></div>
-                </div>
-                <p class="footnote">A dash means the room controller doesn’t publish that value yet.</p>
-            </section>
+                </section>
 
-            <section id="wifiSection" hidden>
-                <h2 class="section-header">Wi-Fi</h2>
-                <div class="group" id="wifiList" role="radiogroup" aria-label="Room controller Wi-Fi network"></div>
-                <p class="footnote" id="wifiNote" role="status">Only networks saved on the room controller are listed.
-                    Passwords stay on the device.</p>
-            </section>
+                <section>
+                    <h2 class="section-header">Room Controller</h2>
+                    <div class="group">
+                        <div class="row"><span>Status</span><span class="value" id="dStatus">—</span></div>
+                        <div class="row"><span>Last heard</span><span class="value" id="dHeard">—</span></div>
+                        <div class="row"><span>Wi-Fi network</span><span class="value" id="dSsid">—</span></div>
+                        <div class="row"><span>Signal</span><span class="value"><span id="dRssi">—</span><span
+                                    class="bars" id="dBars" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
+                        </div>
+                        <div class="row"><span>IP address</span><span class="value mono" id="dIp">—</span></div>
+                        <div class="row"><span>Uptime</span><span class="value" id="dUptime">—</span></div>
+                        <div class="row"><span>Chip temperature</span><span class="value" id="dChip">—</span></div>
+                        <div class="row"><span>ESPHome</span><span class="value" id="dVersion">—</span></div>
+                        <div class="row"><span>Free memory</span><span class="value" id="dHeap">—</span></div>
+                        <div class="row"><span>Loop time</span><span class="value" id="dLoop">—</span></div>
+                        <div class="row"><span>Last restart</span><span class="value" id="dReset">—</span></div>
+                    </div>
+                    <p class="footnote">A dash means the room controller doesn’t publish that value yet.</p>
+                </section>
 
-            <section>
-                <h2 class="section-header">This Connection</h2>
-                <div class="group">
-                    <div class="row"><span>Connected for</span><span class="value" id="sUp">—</span></div>
-                    <div class="row"><span>Broker latency</span><span class="value" id="sPing">—</span></div>
-                    <div class="row"><span>Download</span><span class="value" id="sDown">—</span></div>
-                    <div class="row"><span>Upload</span><span class="value" id="sUpload">—</span></div>
-                    <div class="row"><span>Protocol</span><span class="value" id="sProto">MQTT over secure WebSocket</span></div>
-                </div>
-                <p class="footnote">Traffic between this browser and the broker. The room controller can’t report its
-                    own network traffic.</p>
-            </section>
+                <section id="wifiSection" hidden>
+                    <h2 class="section-header">Wi-Fi</h2>
+                    <div class="group" id="wifiList" role="radiogroup" aria-label="Room controller Wi-Fi network"></div>
+                    <p class="footnote" id="wifiNote" role="status">Only networks saved on the room controller are listed.
+                        Passwords stay on the device.</p>
+                </section>
 
-            <section>
-                <h2 class="section-header">For Nerds</h2>
-                <details class="group explorer" id="topicsBox">
-                    <summary class="row"><span>All topics</span><span class="value" id="topicCount">0</span></summary>
-                    <div id="topicList"></div>
-                </details>
-                <p class="footnote">Every topic the room controller publishes, with its latest value.</p>
-            </section>
+                <section>
+                    <h2 class="section-header">This Connection</h2>
+                    <div class="group">
+                        <div class="row"><span>Connected for</span><span class="value" id="sUp">—</span></div>
+                        <div class="row"><span>Broker latency</span><span class="value" id="sPing">—</span></div>
+                        <div class="row"><span>Download</span><span class="value" id="sDown">—</span></div>
+                        <div class="row"><span>Upload</span><span class="value" id="sUpload">—</span></div>
+                        <div class="row"><span>Protocol</span><span class="value" id="sProto">MQTT over secure WebSocket</span></div>
+                    </div>
+                    <p class="footnote">Traffic between this browser and the broker. The room controller can’t report its
+                        own network traffic.</p>
+                </section>
+
+                <section>
+                    <h2 class="section-header">For Nerds</h2>
+                    <details class="group explorer" id="topicsBox">
+                        <summary class="row"><span>All topics</span><span class="value" id="topicCount">0</span></summary>
+                        <div id="topicList"></div>
+                    </details>
+                    <p class="footnote">Every topic the room controller publishes, with its latest value.</p>
+                </section>
+            </details>
 
             <section>
                 <div class="group">
@@ -926,11 +1264,11 @@
         };
         // Humidity mode settings: ESPHome template numbers, hub1/number/<id>/state|command.
         // Only the target is on MQTT (the broker allows 10 subscriptions per client); the
-        // drying and maximum temperatures are fixed in the room controller's config.
+        // drying (25) and maximum (27) temperatures are fixed in the room controller's config,
+        // and written out under "How it works".
         const NUMS = {
             target_humidity: { min: 45, max: 75 },
         };
-        const DRY_TEMP = 25, MAX_TEMP = 27;
         const MIN_T = 16, MAX_T = 30, ACK_TIMEOUT = 6000, PING_EVERY = 10000;
         const HISTORY = `${PREFIX}/history/ac/`; // + YYYY-MM-DD, one retained message per day
         const TZ_MS = 8 * 3600 * 1000;           // Singapore, no daylight saving
@@ -940,14 +1278,14 @@
         const $ = (id) => document.getElementById(id);
         const els = {
             signinView: $('signinView'), appView: $('appView'),
-            conn: $('conn'), connText: $('connText'), temp: $('temp'), hum: $('hum'), updated: $('updated'),
-            controls: $('controls'), mode: $('mode'), target: $('target'), minus: $('minus'), plus: $('plus'),
-            presets: $('presets'), acNote: $('acNote'), irNote: $('irNote'), loginForm: $('loginForm'),
+            now: $('now'), conn: $('conn'), connText: $('connText'), temp: $('temp'), hum: $('hum'), heatTile: $('heatTile'), feelsTile: $('feelsTile'), dampTile: $('dampTile'), glass: $('glass'), updated: $('updated'),
+            controls: $('controls'), mode: $('mode'), target: $('target'), slider: $('slider'), tape: $('tape'), strip: $('strip'), again: $('again'), againText: $('againText'),
+            acNote: $('acNote'), loginForm: $('loginForm'),
             user: $('user'), pass: $('pass'), remember: $('remember'), loginError: $('loginError'), connectBtn: $('connectBtn'),
             dStatus: $('dStatus'), dHeard: $('dHeard'), dSsid: $('dSsid'), dRssi: $('dRssi'), dBars: $('dBars'), dIp: $('dIp'),
             dUptime: $('dUptime'), dChip: $('dChip'), dVersion: $('dVersion'),
             dHeap: $('dHeap'), dLoop: $('dLoop'), dReset: $('dReset'),
-            feels: $('feels'), dew: $('dew'), rtToday: $('rtToday'), rtYday: $('rtYday'),
+            feels: $('feels'), dew: $('dew'),
             sUp: $('sUp'), sPing: $('sPing'), sDown: $('sDown'), sUpload: $('sUpload'),
             wifiSection: $('wifiSection'), wifiList: $('wifiList'), wifiNote: $('wifiNote'),
             topicsBox: $('topicsBox'), topicCount: $('topicCount'), topicList: $('topicList'),
@@ -960,7 +1298,7 @@
             return {
                 reportedMode: null, reportedTarget: null, target: null, deviceOnline: null,
                 lastReading: 0, lastHeard: 0,
-                pendingMode: null, modeTimer: null, targetTimer: null, targetAckTimer: null, lastTargetEdit: 0,
+                pendingMode: null, modeTimer: null, againTimer: null, targetTimer: null, targetAckTimer: null, lastTargetEdit: 0,
                 uptimeSecs: null, uptimeAt: 0,
                 wifiChoices: [], wifiPick: null, wifiCmd: null, ssid: null,
                 wifiPending: null, wifiSawOffline: false, wifiTimer: null,
@@ -993,11 +1331,17 @@
             const h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60), s = secs % 60;
             return (h ? `${h}h ` : '') + (h || m ? `${m}m ` : '') + `${s}s`;
         }
+        // Totals: seconds only matter under a minute
+        function hm(secs) {
+            const m = Math.round(secs / 60), h = Math.floor(m / 60);
+            if (secs < 60) return `${Math.max(0, Math.round(secs))}s`;
+            return (h ? `${h}h` : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? `${m % 60}m` : '');
+        }
         // How sticky the air feels, from the dew point (°C)
         function comfort(dp) {
             if (dp < 13) return 'Dry';
             if (dp < 16) return 'Comfortable';
-            if (dp < 18) return 'Slightly humid';
+            if (dp < 18) return 'A bit humid';
             if (dp < 21) return 'Humid';
             if (dp < 24) return 'Very humid';
             return 'Oppressive';
@@ -1034,6 +1378,24 @@
             els.conn.dataset.state = kind;
             els.connText.textContent = text;
             document.querySelectorAll('.controls').forEach((s) => s.setAttribute('aria-disabled', String(kind !== 'connected')));
+            renderNow();
+        }
+
+        // The one line at the top: who is in charge of the air conditioner, and what it was told to do.
+        function renderNow() {
+            const m = state.reportedMode, t = state.reportedTarget, h = state.nums.target_humidity;
+            const offline = state.deviceOnline === false;
+            let text;
+            if (els.conn.dataset.state !== 'connected') text = ''; // the line below says why
+            else if (offline) text = 'Room controller offline';
+            else if (!m) text = 'Waiting for the room controller…';
+            else if (state.humOn) text = h != null ? `Holding humidity at ${h}%` : 'Holding humidity';
+            else if (m === 'cool') text = t != null ? `Cooling to ${t}°` : 'Cooling';
+            else text = m === 'off' ? 'AC is off' : m.charAt(0).toUpperCase() + m.slice(1);
+            // Any manual command ends humidity mode on the controller, so there's nothing to resend while it runs.
+            els.again.disabled = !m || !!state.humOn || offline;
+            if (els.now.textContent !== text) els.now.textContent = text; // read out only when it changes
+            els.now.classList.toggle('warn', offline);
         }
 
         function showLoginError(msg) {
@@ -1043,24 +1405,26 @@
 
         // Clear every value so nothing from the last session stays on screen.
         function wipe() {
+            resetAgain();
             clearTimeout(state.modeTimer); clearTimeout(state.targetTimer); clearTimeout(state.targetAckTimer);
             clearInterval(state.pingTimer); clearTimeout(state.wifiTimer); clearTimeout(state.humTimer);
             Object.values(state.numTimers).forEach(clearTimeout);
             state = freshState();
             for (const id in NUMS) renderNum(id, null);
             renderHum();
-            for (const el of [els.temp, els.hum]) el.textContent = '--';
+            for (const el of [els.temp, els.hum, els.feels]) el.textContent = '--';
+            renderGauge('temp', null);
+            renderGauge('hum', null);
+            renderGauge('feels', null);
             for (const el of [els.dStatus, els.dHeard, els.dSsid, els.dRssi, els.dIp, els.dUptime, els.dChip, els.dVersion,
-                els.dHeap, els.dLoop, els.dReset, els.rtToday, els.rtYday,
+                els.dHeap, els.dLoop, els.dReset, 
                 els.sUp, els.sPing, els.sDown, els.sUpload]) el.textContent = '—';
-            els.feels.textContent = '';
             els.dew.textContent = '';
             els.dBars.dataset.level = '0';
             els.updated.textContent = 'Waiting for readings…';
             renderMode(null);
             renderTarget(null);
             els.acNote.textContent = '';
-            els.irNote.hidden = true;
             els.wifiList.replaceChildren();
             els.wifiSection.hidden = true;
             wifiNote();
@@ -1198,8 +1562,6 @@
             const id = m[1];
             if (/feels_like|heat_index/.test(id)) return 'feels';
             if (/dew_point/.test(id)) return 'dew';
-            if (/ac_runtime_today/.test(id)) return 'rtToday';
-            if (/ac_runtime_yesterday/.test(id)) return 'rtYday';
             if (/heap_free|free_heap/.test(id)) return 'heap';
             if (/loop_time/.test(id)) return 'loop';
             if (/reset_reason/.test(id)) return 'reset';
@@ -1262,7 +1624,9 @@
                     const on = v.toUpperCase() === 'ON';
                     // Switched off by the controller (not by us): someone changed the AC by hand.
                     const overridden = state.humOn === true && !on && state.humPending === null;
+                    const changed = state.humOn !== on;
                     state.humOn = on;
+                    if (changed) renderNote();
                     if (state.humPending === on) { clearTimeout(state.humTimer); state.humPending = null; }
                     renderHum(overridden ? 'Humidity mode turned off because the air conditioner was changed by hand.' : '');
                     break;
@@ -1270,6 +1634,7 @@
                 case 'temp':
                 case 'hum':
                     (key === 'temp' ? els.temp : els.hum).textContent = num ? n.toFixed(key === 'temp' ? 1 : 0) : v;
+                    renderGauge(key, num ? n : null);
                     state.lastReading = Date.now();
                     break;
                 case 'modeState':
@@ -1287,7 +1652,7 @@
                     state.reportedTarget = t;
                     if (state.target === t) clearTimeout(state.targetAckTimer);
                     // Don't fight the user while they're tapping the stepper.
-                    if (Date.now() - state.lastTargetEdit > 2500) renderTarget(t);
+                    if (!dial.held && Date.now() - state.lastTargetEdit > 2500) renderTarget(t);
                     renderNote();
                     break;
                 }
@@ -1326,10 +1691,11 @@
                 case 'uptime':
                     if (num) { state.uptimeSecs = n; state.uptimeAt = Date.now(); }
                     break;
-                case 'feels': els.feels.textContent = num ? `Feels like ${Math.round(n)}°` : ''; break;
-                case 'dew': els.dew.textContent = num ? `Dew point ${Math.round(n)}° · ${comfort(n)}` : ''; break;
-                case 'rtToday': els.rtToday.textContent = num ? hms(n) : '—'; break;
-                case 'rtYday': els.rtYday.textContent = num ? hms(n) : '—'; break;
+                case 'feels':
+                    els.feels.textContent = num ? n.toFixed(1) : '--';
+                    renderGauge('feels', num ? n : null);
+                    break;
+                case 'dew': els.dew.textContent = num ? `${comfort(n)} · dew point ${Math.round(n)}°` : ''; break;
                 case 'heap': els.dHeap.textContent = num ? bytes(Math.round(n)) : '—'; break;
                 case 'loop': els.dLoop.textContent = num ? `${Math.round(n)} ms` : '—'; break;
                 case 'reset': els.dReset.textContent = v || '—'; break;
@@ -1460,7 +1826,7 @@
                 const btn = usage.bars.children[i];
                 btn.firstChild.style.height = b.total ? `max(2px, ${b.total / scale * 100}%)` : '0';
                 btn.setAttribute('aria-pressed', String(b.key === state.usagePick));
-                btn.setAttribute('aria-label', `${b.label}: ${b.count ? hms(b.total) : 'no record'}`);
+                btn.setAttribute('aria-label', `${b.label}: ${b.count ? hm(b.total) : 'no record'}`);
             });
 
             const picked = buckets.find((b) => b.key === state.usagePick);
@@ -1470,18 +1836,18 @@
             const total = buckets.reduce((p, b) => p + b.total, 0);
             const recorded = (n) => `${n} ${n === 1 ? 'day' : 'days'} recorded`;
             if (shown) {
-                usage.total.textContent = shown.count ? hms(shown.total) : 'No record';
+                usage.total.textContent = shown.count ? hm(shown.total) : 'No record';
                 usage.sub.textContent = shown.label + (usage.range === 'year' && shown.count ? ` · ${recorded(shown.count)}` : '');
             } else {
-                usage.total.textContent = count ? hms(total) : 'No record';
-                usage.sub.textContent = count ? `${hms(total / count)} a day on average · ${recorded(count)}` : '';
+                usage.total.textContent = count ? hm(total) : 'No record';
+                usage.sub.textContent = count ? `${hm(total / count)} a day on average · ${recorded(count)}` : '';
             }
 
             // Details for the picked bar: a day's sessions, or a month's days.
             let rows = [];
             if (picked && usage.range === 'year') {
                 rows = [...picked.days].reverse().map((k) =>
-                    usageRow(fmtKey(k, { weekday: 'short', day: 'numeric', month: 'short' }), hms(dayTotal(k))));
+                    usageRow(fmtKey(k, { weekday: 'short', day: 'numeric', month: 'short' }), hm(dayTotal(k))));
             } else if (picked) {
                 rows = (state.days.get(picked.key) || []).map((x) =>
                     usageRow(`${clock(x[0])} – ${x[1] === 0 && picked.key === today() ? 'now' : clock(endOf(picked.key, x))}`,
@@ -1494,7 +1860,7 @@
 
             usage.csv.disabled = !state.days.size;
             usage.note.textContent = state.days.size
-                ? 'Tap a bar for details. Based on commands sent to the air conditioner, so changes made with its own remote aren’t counted.'
+                ? 'Tap a bar for details.'
                 : 'No history yet. It starts once the room controller has the usage-logging update.';
         }
 
@@ -1537,7 +1903,47 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         });
 
+        // ---------- Reading gauges ----------
+        // Same colours as the target strip (.strip), so a colour means the same temperature in both.
+        const HEAT = [[18, 10, 108, 214], [22, 90, 80, 210], [25, 160, 64, 168], [27.5, 200, 58, 92], [30, 204, 58, 28]];
+        function heatColour(t) {
+            const last = HEAT.length - 1;
+            t = Math.max(HEAT[0][0], Math.min(HEAT[last][0], t));
+            const i = Math.min(last - 1, HEAT.filter((h) => h[0] <= t).length - 1);
+            const [a, b] = [HEAT[i], HEAT[i + 1]], k = (t - a[0]) / (b[0] - a[0]);
+            return `rgb(${[1, 2, 3].map((c) => Math.round(a[c] + (b[c] - a[c]) * k)).join(', ')})`;
+        }
+        // Drops on the glass: left %, top %, size, and the humidity at which each forms. They keep clear of the words.
+        const DROPS = [[84, 14, 7, 62], [62, 22, 5, 64], [90, 44, 6, 66], [74, 8, 4, 69], [48, 12, 5, 70], [92, 28, 4, 71],
+            [83, 60, 5, 73], [70, 30, 6, 74], [3, 40, 4, 75], [80, 82, 5, 76], [40, 24, 4, 77], [90, 90, 7, 78], [58, 6, 4, 79],
+            [3, 70, 5, 80], [86, 72, 4, 82], [50, 94, 4, 83], [94, 60, 4, 85], [22, 95, 5, 87], [36, 5, 4, 89],
+            [87, 24, 6, 78, 0], [82, 18, 5, 86, 4]]; // the last two drip, the second a few seconds later
+        for (const [x, y, size, at, wait] of DROPS) {
+            const i = document.createElement('i');
+            i.style.cssText = `left:${x}%;top:${y}%;width:${size}px;height:${size * 1.15}px`;
+            if (wait !== undefined) { i.className = 'drip'; i.style.animationDelay = `${wait}s`; }
+            i.dataset.at = at;
+            els.glass.append(i);
+        }
+
+        const unit = (x) => Math.max(0, Math.min(1, x));
+        function renderGauge(key, n) {
+            const hot = key !== 'hum', tile = { temp: els.heatTile, hum: els.dampTile, feels: els.feelsTile }[key];
+            tile.classList.toggle('live', n !== null);
+            // The thermometer runs from 16 to 34 degrees; the droplet fills to the humidity itself.
+            tile.style.setProperty('--level', n === null ? 0 : unit(hot ? (n - 16) / 18 : n / 100));
+            if (n === null) return;
+            if (hot) {
+                tile.style.setProperty('--from', heatColour(n - 1.5));
+                tile.style.setProperty('--to', heatColour(n + 1.5));
+            } else {
+                tile.style.setProperty('--fog', unit((n - 45) / 40)); // clear at 45%, fully misted at 85%
+                for (const i of els.glass.children) i.classList.toggle('on', n >= Number(i.dataset.at));
+            }
+        }
+
         // ---------- AC rendering ----------
+        const dial = { held: false, id: null, x: 0, from: 0, moved: false };
         function renderMode(mode) {
             const known = mode === 'off' || mode === 'cool';
             els.mode.dataset.value = known ? mode : '';
@@ -1547,27 +1953,23 @@
         function renderTarget(t) {
             state.target = t;
             els.target.textContent = t ?? '--';
-            els.minus.disabled = t !== null && t <= MIN_T;
-            els.plus.disabled = t !== null && t >= MAX_T;
-            els.presets.querySelectorAll('[data-temp]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.temp) === t)));
+            const v = t ?? 24;
+            els.slider.value = v;
+            if (!dial.held) els.strip.style.setProperty('--at', v - MIN_T);
+            for (const b of els.strip.querySelectorAll('b')) b.classList.toggle('here', Number(b.dataset.t) === v);
+            els.slider.setAttribute('aria-valuetext', t === null ? 'Not known yet' : `${t} degrees`);
         }
 
         function renderNote(override, cls = '') {
+            renderNow();
             if (override) { els.acNote.textContent = override; els.acNote.className = 'footnote ' + cls; return; }
             if (state.deviceOnline === false) {
                 els.acNote.textContent = 'The room controller is offline. Commands won’t reach the air conditioner.';
                 els.acNote.className = 'footnote warn';
                 return;
             }
-            const m = state.reportedMode;
-            if (!m) { els.acNote.textContent = 'Waiting for the room controller…'; els.acNote.className = 'footnote'; return; }
-            const t = state.reportedTarget;
-            const name = m.charAt(0).toUpperCase() + m.slice(1);
-            // e.g. "Off · set to 25°C", "Cooling to 25°C"
-            els.acNote.textContent = m === 'cool' ? (t != null ? `Cooling to ${t}°C` : 'Cooling')
-                : t != null ? `${name} · set to ${t}°C` : name;
+            els.acNote.textContent = state.reportedMode ? (state.humOn ? 'Humidity mode is running the air conditioner.' : 'Shows the last command sent.') : '';
             els.acNote.className = 'footnote';
-            els.irNote.hidden = false;
         }
 
         // ---------- AC commands ----------
@@ -1576,14 +1978,7 @@
             if (!btn) return;
             const mode = btn.dataset.mode;
             if (mode === state.pendingMode) return; // already sending this
-            // IR can't see the real AC, so tapping the selected mode sends it again.
-            if (!state.pendingMode && mode === state.reportedMode) {
-                if (!publish(T.modeCmd, mode)) return;
-                renderNote(mode === 'off' ? 'Sent Off again.' : 'Sent Cool again.');
-                clearTimeout(state.modeTimer);
-                state.modeTimer = setTimeout(() => renderNote(), 3000);
-                return;
-            }
+            if (!state.pendingMode && mode === state.reportedMode) return; // Send Again does that
             if (!publish(T.modeCmd, mode)) return;
             state.pendingMode = mode;
             renderMode(mode); // optimistic
@@ -1595,6 +1990,21 @@
                 renderNote('No response from the room controller. Check that it’s powered on and online.', 'warn');
             }, ACK_TIMEOUT);
         });
+
+        // Infrared can't see the real AC. Repeating the mode makes the controller send everything again, target included.
+        els.again.addEventListener('click', () => {
+            if (state.pendingMode || state.againTimer) return;
+            if (!publish(T.modeCmd, state.reportedMode)) return;
+            els.againText.textContent = 'Sent';
+            els.again.classList.add('sent');
+            state.againTimer = setTimeout(resetAgain, 2000);
+        });
+        function resetAgain() {
+            clearTimeout(state.againTimer);
+            state.againTimer = null;
+            els.againText.textContent = 'Send Again';
+            els.again.classList.remove('sent');
+        }
 
         // Arrow keys move between segments, as a radio group should.
         els.mode.addEventListener('keydown', (e) => {
@@ -1610,7 +2020,7 @@
             t = Math.max(MIN_T, Math.min(MAX_T, t));
             state.lastTargetEdit = Date.now();
             renderTarget(t);
-            // Send once the user stops tapping.
+            // Send once the user stops moving it.
             clearTimeout(state.targetTimer);
             state.targetTimer = setTimeout(() => {
                 if (!publish(T.targetCmd, t)) return;
@@ -1626,12 +2036,63 @@
             }, 500);
         }
 
-        els.minus.addEventListener('click', () => setTarget((state.target ?? 24) - 1));
-        els.plus.addEventListener('click', () => setTarget((state.target ?? 24) + 1));
-        els.presets.addEventListener('click', (e) => {
-            const b = e.target.closest('[data-temp]');
-            if (b) setTarget(Number(b.dataset.temp));
+        // Dragging the strip. The number follows the finger; the command goes out once it lets go.
+        for (let t = MIN_T; t <= MAX_T; t++) {
+            const i = document.createElement('i');
+            i.style.left = `calc(20px + var(--step) * ${t - MIN_T})`;
+            els.strip.append(i);
+            if (t % 2) continue;
+            i.className = 'even';
+            const b = document.createElement('b');
+            b.dataset.t = t;
+            b.textContent = `${t}°`;
+            b.style.left = i.style.left;
+            els.strip.append(b);
+        }
+        const step = () => parseFloat(getComputedStyle(els.tape).getPropertyValue('--step'));
+        const within = (t) => Math.max(MIN_T, Math.min(MAX_T, t));
+        els.tape.addEventListener('pointerdown', (e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            clearTimeout(state.targetTimer);
+            Object.assign(dial, { held: true, id: e.pointerId, x: e.clientX, from: state.target ?? 24, before: state.target, moved: false });
+            els.tape.setPointerCapture(e.pointerId);
         });
+        els.tape.addEventListener('pointermove', (e) => {
+            if (!dial.held || e.pointerId !== dial.id) return;
+            const dx = e.clientX - dial.x;
+            if (!dial.moved && Math.abs(dx) < 4) return;
+            dial.moved = true;
+            els.tape.classList.add('held');
+            const raw = dial.from - dx / step(), at = within(raw), past = raw - at;
+            // Past either end it gives up to 0.38 of a degree, so the needle stays on the strip; letting go pulls it back.
+            els.strip.style.setProperty('--at', at - MIN_T + 0.38 * past / (1 + Math.abs(past)));
+            state.lastTargetEdit = Date.now();
+            if (Math.round(at) !== state.target) renderTarget(Math.round(at));
+        });
+        const letGo = (e, keep) => {
+            if (!dial.held || e.pointerId !== dial.id) return;
+            dial.held = false;
+            els.tape.classList.remove('held');
+            let t = state.target;
+            if (!dial.moved) { // a tap brings that degree under the needle
+                const box = els.tape.getBoundingClientRect();
+                t = within(Math.round(dial.from + (e.clientX - box.left - box.width / 2) / step()));
+            }
+            if (!keep) t = dial.before; // the page scrolled instead
+            // Touching the strip held back any change still waiting to go out, so check against the controller too.
+            if (t !== null && (t !== dial.before || t !== state.reportedTarget)) setTarget(t);
+            else renderTarget(t);
+        };
+        els.tape.addEventListener('pointerup', (e) => letGo(e, true));
+        els.tape.addEventListener('pointercancel', (e) => letGo(e, false));
+
+        // Keyboards and screen readers use the hidden slider.
+        els.slider.addEventListener('input', () => {
+            clearTimeout(state.targetTimer);
+            state.lastTargetEdit = Date.now();
+            renderTarget(Number(els.slider.value));
+        });
+        els.slider.addEventListener('change', () => setTarget(Number(els.slider.value)));
 
         // ---------- Humidity mode ----------
         const humOn = $('humOn'), humNote = $('humNote');
@@ -1645,22 +2106,15 @@
         }
 
         function renderHum(msg = '', cls = '') {
+            renderNow();
             const on = state.humPending ?? state.humOn;
             humOn.checked = !!on;
             humOn.disabled = state.humOn === null;
             if (msg) { humNote.textContent = msg; humNote.className = 'footnote ' + cls; return; }
-            const t = state.nums.target_humidity, d = DRY_TEMP, mx = MAX_TEMP;
-            if (state.humOn === null) {
-                humNote.textContent = 'Waiting for the room controller…';
-            } else if (!on) {
-                humNote.textContent = 'Off. The air conditioner only does what you tell it.';
-            } else if (t != null && d != null && mx != null) {
-                humNote.textContent = `Keeping humidity near ${t}%: cools to ${d}°C on a low fan above ${t + 3}%, ` +
-                    `switches off below ${t - 3}%, and always cools above ${mx}°C. It waits at least 10 minutes between ` +
-                    `switching on and off. Using Off or Cool above hands control back to you.`;
-            } else {
-                humNote.textContent = 'On.';
-            }
+            const t = state.nums.target_humidity;
+            if (state.humOn === null) humNote.textContent = 'Waiting for the room controller…';
+            else if (!on) humNote.textContent = '';
+            else humNote.textContent = t != null ? `Cools above ${t + 3}%, switches off below ${t - 3}%.` : 'On.';
             humNote.className = 'footnote';
         }
 
