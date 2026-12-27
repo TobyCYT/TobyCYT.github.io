@@ -35,6 +35,9 @@ nav a { padding: 10px; }
 
 /* ---------- The work ---------- */
 section { padding-top: clamp(64px, 8vw, 104px); }
+.authors { margin-top: 6px; font-size: 16px; color: var(--soft); }
+.authors :is(span, strong) { white-space: nowrap; }
+.authors strong { font-weight: 600; color: var(--text); }
 .venue { margin-top: 4px; font-size: 16px; color: var(--soft); text-wrap: balance; }
 h2 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; margin-bottom: 20px; }
 .films { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
