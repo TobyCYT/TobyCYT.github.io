@@ -346,35 +346,54 @@
 
     /* ---------- Left alone, the page shows how it is done ---------- */
 
-    const shapes = [
-        [1, (t) => { const a = t * TAU; return [Math.sin(a) ** 3 * 0.94, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17]; }], // heart
-        [3, (t) => { const k = t * 10, i = Math.floor(k), f = k - i, p = (n) => { const a = -Math.PI / 2 + n * TAU / 10, r = n % 2 ? 0.46 : 1; return [Math.cos(a) * r, Math.sin(a) * r]; }, [a, b] = [p(i), p(i + 1)]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }], // star
+    // Each drawing is a list of strokes, [pen, corners], in a box from -1 to 1.
+    const trace = (f, n = 90) => Array.from({ length: n + 1 }, (_, i) => f(i / n * TAU));
+    const wheel = (x, y, r) => [1, trace((a) => [x + Math.sin(a) * r, y - Math.cos(a) * r], 24)];
+    const wing = [[0.97, -0.97], [0.62, -0.88], [0.2, -0.56], [-0.9, -0.88], [-1, -0.78], [-0.22, -0.12], [-0.5, 0.25], [-0.93, 0.24], [-0.97, 0.36], [-0.6, 0.55], [-0.82, 0.82]];
+    const drawings = [
+        [[5, [...wing, ...wing.map(([x, y]) => [-y, -x]).reverse()]]], // plane: one half, then its mirror image
+        [ // steam train: engine, window, smoke, wheels
+            [0, [[-0.74, 0.55], [-0.98, 0.93], [-0.74, 0.55], [-0.74, 0], [-0.58, 0], [-0.54, -0.2], [-0.68, -0.5], [-0.28, -0.5], [-0.4, -0.2], [-0.37, 0], [0.22, 0], [0.22, -0.35], [1, -0.35], [0.97, -0.2], [0.88, -0.2], [0.88, 0.55], [-0.74, 0.55]]],
+            [0, [[0.34, -0.12], [0.74, -0.12], [0.74, 0.2], [0.34, 0.2], [0.34, -0.12]]],
+            [0, [[-0.5, -0.64], [-0.56, -0.78], [-0.42, -0.94], [-0.2, -0.97], [-0.04, -0.82], [0.14, -0.88], [0.34, -0.85]]],
+            wheel(-0.54, 0.83, 0.14), wheel(-0.24, 0.83, 0.14), wheel(0.26, 0.79, 0.19), wheel(0.66, 0.79, 0.19),
+        ],
+        [[1, trace((a) => [Math.sin(a) ** 3 * 0.94, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17])]], // heart
+        [[3, trace((a) => { const n = Math.round(a / TAU * 10), r = n % 2 ? 0.46 : 1; return [Math.sin(a) * r, -Math.cos(a) * r]; }, 10)]], // star
     ];
-    let turn = 0;
+    let turn = 0, acting = false; // acting: the drawing on screen is the demo's
 
     function waitForShow(ms) { clearTimeout(wait); if (!still) wait = setTimeout(perform, ms); }
-    function stopShow() { show++; clearTimeout(wait); ring(pen); }
+    function stopShow() { show++; clearTimeout(wait); ring(pen); if (acting) { acting = false; rest(); } }
     async function perform() {
         if (!seen) return waitForShow(3000); // nobody is looking at the banner
-        const me = ++show, [p, shape] = shapes[turn++ % shapes.length];
-        const r = Math.min(W, H) * 0.2, cx = W / 2, cy = H / 2 - 16;
+        if (clock < 0.9) return waitForShow(100); // the pictures are still lighting up; a slow device takes longer
+        const me = ++show, r = Math.min(W, H) * 0.23, cx = W / 2, cy = H / 2 - 16;
         const next = () => new Promise(requestAnimationFrame);
+        const todo = []; // the whole drawing in small steps, so it is complete even when frames are slow
+        for (const [p, pts] of drawings[turn++ % drawings.length]) pts.forEach(([x, y], i) => {
+            if (!i) return todo.push([x, y, p, true]);
+            const [px, py] = pts[i - 1], n = Math.ceil(Math.hypot(x - px, y - py) / 0.05);
+            for (let k = 1; k <= n; k++) todo.push([px + (x - px) * k / n, py + (y - py) * k / n, p, false]);
+        });
+        const time = 1000 + todo.length * 8;
         rest();
-        ring(p);
-        begin(cx + shape(0)[0] * r, cy + shape(0)[1] * r, p);
+        acting = true;
         const t0 = performance.now();
-        for (let t = 0; t < 1;) {
+        for (let i = 0; i < todo.length;) {
+            for (const to = Math.max(1, Math.min(1, (performance.now() - t0) / time) * todo.length); i < to; i++) {
+                const [x, y, p, fresh] = todo[i];
+                if (fresh) { ring(p); begin(cx + x * r, cy + y * r, p); } else line(cx + x * r, cy + y * r);
+            }
             await next();
             if (me !== show) return;
-            t = Math.min(1, (performance.now() - t0) / 1700);
-            const [x, y] = shape(Math.min(t, 0.9999));
-            line(cx + x * r, cy + y * r);
         }
         await new Promise((ok) => setTimeout(ok, 350));
         if (me !== show) return;
         gather();
         await new Promise((ok) => setTimeout(ok, 3600));
         if (me !== show) return;
+        acting = false;
         rest();
         ring(pen);
         waitForShow(9000);
