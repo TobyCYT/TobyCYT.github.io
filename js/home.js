@@ -180,7 +180,7 @@
     function aim(left = N) {
         const small = Math.min(W, H - 90), cx = W / 2, cy = (H - 90) / 2 + 8;
         for (const e of all) {
-            e.tx = e.hx; e.ty = e.hy; e.ts = cell * 0.74; e.ta = 0.13;
+            e.tx = e.hx; e.ty = e.hy; e.ts = cell * 0.74; e.ta = 0.32;
             if (mode === 'draw') {
                 const inn = e.rank < left;
                 e.ta = inn ? 0.62 : 0.05;
@@ -242,7 +242,7 @@
             if (mode === 'rest') {
                 { // a slow light drifts over the dark
                     const d = Math.hypot(e.hx - lx, e.hy - ly) / lr;
-                    if (d < 1) ta += 0.5 * (1 - d * d) ** 2;
+                    if (d < 1) ta += 0.6 * (1 - d * d) ** 2;
                 }
                 if (mouse) { const d = Math.hypot(e.hx - mouse[0], e.hy - mouse[1]), r = cell * 3.6; if (d < r) { const n = (1 - d / r) ** 2; ts += cell * 1.1 * n; ta += 0.8 * n; } }
             }
@@ -396,5 +396,5 @@
     }).observe(canvas);
     resize();
     addEventListener('resize', resize);
-    waitForShow(1100);
+    waitForShow(500);
 })();
